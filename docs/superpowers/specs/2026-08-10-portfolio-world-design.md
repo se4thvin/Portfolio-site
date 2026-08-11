@@ -129,6 +129,31 @@ Navigation: with Blog gone the dock is Home plus socials plus theme toggle, so i
 
 Full breakdown in [`docs/asset-manifest.md`](../../asset-manifest.md) — ~265 pieces with dimensions and filenames.
 
+### Lighting
+
+Four lighting states, produced as index-parallel palette variants by `scripts/generate-palettes.py`:
+
+| State | File | Character |
+|---|---|---|
+| Day | `palette/apollo-day.gpl` | Apollo unmodified — the authoring palette |
+| Dusk | `palette/apollo-dusk.gpl` | Warm low sun; greens go olive, blues go slate, chroma slightly raised |
+| Night | `palette/apollo-night.gpl` | Cool multiply, heavy desaturation; warm materials go fully neutral |
+| Interior | `palette/apollo-interior.gpl` | Tungsten — warmer and flatter than day, but not darker |
+
+Every variant preserves index order, so entry *N* is the same material step in all four. Lighting is therefore a re-map, never a repaint — which is the entire reason the art is authored in indexed mode.
+
+**Grading is multiplicative, not hue-rotating.** An earlier generator rotated each colour toward a target hue and produced two failures worth recording: hue rotation takes the shortest arc around the wheel, so a ramp straddling the wheel sent different steps in opposite directions (dusk turned mid-blue purple while turning cyan green); and night pushed the brown ramp to `#834588`, a magenta — putting the reserved accent hue on every wooden surface after dark. Multiplying by a light colour is what real light does and cannot flip a hue.
+
+**The accent is exempt by design.** The magenta ramp receives 15% of the lighting every other material gets, plus an exposure override at night. Magenta is the wayfinding system — it is the only signal distinguishing an enterable door from scenery. If it dimmed with the scene it would fail precisely when the world is hardest to read.
+
+**Constraint this places on the art.** Night compresses the dark end of every ramp hard; the two darkest steps end up only a few values apart. Structural detail must therefore live in the *middle* of a ramp, with the extremes reserved for accents. Shading a silhouette using only the darkest two steps will read in daylight and vanish after dark.
+
+**Implementation — build-time variants, not a runtime shader.** Exterior tilesets, props and character sprites export once per exterior state (day/dusk/night); interior tilesets and furniture export against the interior palette only; UI is day-only. Phaser loads the variant for the current state. This needs no shader work and gives exact artistic control over every state.
+
+A full-screen colour LUT filter would allow smooth interpolation between states rather than discrete swaps. It is the natural upgrade but is **not** specced for v1: Phaser 4 replaced pipelines with render nodes and FX with Filters, and the custom-filter API has not been verified. Discrete states with a short fade are sufficient.
+
+**What drives the state:** the visitor's local clock, so arriving at 11pm shows the world at night, with a manual override in the HUD. Interior state is set by the map, not the clock.
+
 ### World scope
 
 One 40 × 30 town plus three interiors (Series, Apple, Projects Lab). Five buildings: Series, Apple, CourseBite, UT Dallas, Projects Lab. Eight NPCs — five exterior, three interior. Eight artifacts, one per place.
