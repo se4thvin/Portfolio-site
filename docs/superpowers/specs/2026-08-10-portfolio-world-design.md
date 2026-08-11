@@ -86,11 +86,20 @@ Current description reads as keyword soup, and *"Senior Full-Stack Engineer"* ab
 
 | Issue | Location | Fix |
 |---|---|---|
-| Solfège dates reversed — "January 2025 - November 2024" | `resume.tsx` | Correct the range |
-| Apple (May 2023 – Dec 2024) fully overlaps CourseBite (May 2023 – May 2024) | `resume.tsx` | Correct to actual dates; overlapping full-time roles read as an error |
+| Solfège dates reversed — "January 2025 - November 2024" | `resume.tsx` | Range runs backwards. Assume "November 2024 – January 2025" pending confirmation. |
 | Email social URL is `#mailto:...` — the `#` breaks it | `resume.tsx` | `mailto:` |
-| Contact email is `@yahoo.com` | `resume.tsx` | Confirm intended address |
+| Contact email | `resume.tsx` | Change `nanasethvin@yahoo.com` → `nanasethvin@gmail.com` (confirmed) |
 | "visiualizer" typo | `resume.tsx` | "visualizer" |
+
+**Concurrent roles — a design requirement, not a data fix.** Apple (May 2023 – Dec 2024) and CourseBite (May 2023 – May 2024) genuinely overlap; both are correct as recorded. But a reader scanning a vertical list of date ranges parses an overlap as an error and discounts the whole résumé.
+
+The list layout must therefore make concurrency deliberate and readable:
+
+- Roles are laid out on a shared time axis so overlap is *shown*, not inferred from two date strings the reader has to compare
+- Commitment type is explicit on each role — Apple reads as `Internship`, CourseBite as `Founding engineer · concurrent`
+- Overlapping entries are visually bracketed as a single period rather than stacked as two independent rows
+
+This is the difference between "these dates look wrong" and "he was interning at Apple while founding a company," which is a considerably stronger claim than either role makes alone. The current uniform `ResumeCard` list cannot express it — which is one of the concrete reasons the experience section is being rebuilt rather than restyled.
 
 ### Deletions
 
