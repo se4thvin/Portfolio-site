@@ -122,210 +122,28 @@ Set Tiled to a **32 × 32 grid, orthogonal** orientation.
 
 ---
 
-## 1 · Player — 15 frames
+## Canvas sizes and names
 
-**`player-sheet.png`** — one sheet, each frame **32 × 64**
+**Every canvas, with the exact Name / Width / Height to type into Pixquare, lives in [`docs/canvas-guide.md`](canvas-guide.md).** That file is generated from `art/canvas-spec.json`, which is the single source of truth — so the guide and the validator can never disagree.
 
-- [ ] `walk-down` × 4 frames
-- [ ] `walk-up` × 4 frames
-- [ ] `walk-side` × 4 frames
-- [ ] `idle-down`, `idle-up`, `idle-side` × 1 each
+**81 canvases.** Fewer files than the ~265 "pieces" counted earlier, because tiles are grouped into tilesets and character frames into sheets. Same amount of drawing, far less file wrangling.
 
-**Draw left-facing only.** The engine mirrors it for right. Feet occupy the bottom 32×32; head overhangs the tile behind.
+The artwork **Name** you type into Pixquare is also the exported filename. There is no translation step, and both are checked:
 
-Draw this first — nothing else in the game moves until it exists.
+```bash
+python3 scripts/canvas.py --check   # wrong size, unknown name, wrong folder
+python3 scripts/canvas.py --todo    # what's left to draw
+python3 scripts/check-palette.py    # off-palette pixels
+```
 
----
+Save exports to `art/<group>/<name>.png`. The group folders already exist.
 
-## 2 · Exterior terrain — 40 tiles
+### The four rules that will cost you a repaint if broken
 
-All **32 × 32**. Prefix `terrain-`.
-
-**Grass (7)**
-- [ ] `terrain-grass-01` … `-04` — 4 variants, subtle. Randomised by the engine, so avoid anything eye-catching that will visibly repeat.
-- [ ] `terrain-grass-flower`, `-rock`, `-patch`
-
-**Path (3)**
-- [ ] `terrain-path-01` … `-03`
-
-**Grass → path transitions (13)**
-- [ ] `terrain-path-n`, `-s`, `-e`, `-w`
-- [ ] `terrain-path-ne`, `-nw`, `-se`, `-sw` (outer corners)
-- [ ] `terrain-path-inner-ne`, `-inner-nw`, `-inner-se`, `-inner-sw`
-- [ ] `terrain-path-solo`
-
-**Ledges (6)** — the ¾ height break between grass levels
-- [ ] `terrain-ledge-top`, `-left`, `-right`, `-corner-l`, `-corner-r`, `-face`
-
-**Fence (5)**
-- [ ] `terrain-fence-h`, `-v`, `-corner-l`, `-corner-r`, `-post`
-
-**Water (6)** — only if you want a pond; skip freely
-- [ ] `terrain-water-01`, `-02`
-- [ ] `terrain-water-edge-n`, `-s`, `-e`, `-w`
-
----
-
-## 3 · Buildings — 10 pieces
-
-Each is **one PNG**, not a tileset. Drawn ¾ so the front face is visible.
-Prefix `bld-`. Door overlays are separate files so the engine can animate the accent glow.
-
-| Building | File | Size | Ramp |
-|---|---|---|---|
-| Series | `bld-series.png` | 128 × 160 | blue + neutral, glassy |
-| Apple | `bld-apple.png` | 128 × 160 | neutral, stone + glass |
-| CourseBite | `bld-coursebite.png` | 96 × 128 | warm brown / orange |
-| UT Dallas | `bld-utd.png` | 128 × 160 | brick red |
-| Projects Lab | `bld-projects.png` | 96 × 160 | neutral + blue |
-
-- [ ] 5 building PNGs above
-- [ ] `bld-series-door`, `bld-apple-door`, `bld-projects-door` — 32 × 48 each, magenta accent frame (these three are enterable)
-- [ ] `bld-coursebite-door`, `bld-utd-door` — 32 × 48, **no accent** (not enterable in v1)
-
-**Note on the enterable three:** put the accent only on the doorframe, not the whole façade.
-
----
-
-## 4 · Props — 15 pieces
-
-Prefix `prop-`.
-
-- [ ] `prop-tree-oak` — 64 × 96
-- [ ] `prop-tree-pine` — 64 × 96
-- [ ] `prop-bush` — 32 × 32
-- [ ] `prop-rock-sm` — 32 × 32
-- [ ] `prop-rock-lg` — 64 × 32
-- [ ] `prop-bench` — 64 × 32
-- [ ] `prop-lamp` — 32 × 64
-- [ ] `prop-sign` — 32 × 32
-- [ ] `prop-mailbox` — 32 × 32
-- [ ] `prop-planter` — 32 × 32
-- [ ] `prop-bike-rack` — 64 × 32
-- [ ] `prop-bin` — 32 × 32
-- [ ] `prop-bulletin` — 64 × 48
-- [ ] `prop-fountain` — 96 × 96 (town centrepiece)
-- [ ] `prop-hedge` — 32 × 32
-
-Anything taller than one tile needs its base row aligned to the tile grid — the engine sorts depth by the bottom edge.
-
----
-
-## 5 · NPCs — 8 characters, 96 frames
-
-Same rig as the player: **32 × 64** per frame, 12 frames each (3 directions × 4), left-facing only.
-Prefix `npc-`.
-
-**Exterior (5)**
-- [ ] `npc-series-lead-sheet.png`
-- [ ] `npc-apple-mentor-sheet.png`
-- [ ] `npc-coursebite-cofounder-sheet.png`
-- [ ] `npc-utd-professor-sheet.png`
-- [ ] `npc-vintage-eng-sheet.png`
-
-**Interior (3)**
-- [ ] `npc-series-agent-sheet.png`
-- [ ] `npc-apple-engineer-sheet.png`
-- [ ] `npc-project-demo-sheet.png`
-
-This is the single biggest block on the list — 96 frames. If you want to cut scope anywhere, cut NPCs to 4 directions of *idle only* (no walk cycle) for the static ones. Standing NPCs that never walk still read fine, and it takes this from 96 frames to 24.
-
----
-
-## 6 · Portraits — 9 pieces
-
-**72 × 72** each, shown in the dialogue box. Prefix `portrait-`.
-
-- [ ] `portrait-sethvin` — the one seen most. Worth drawing twice.
-- [ ] One per NPC above (8)
-
-Highest-difficulty art in the project. Faces are unforgiving; budget more time per portrait than per building.
-
----
-
-## 7 · Interiors — 62 pieces
-
-Three rooms: **Series**, **Apple**, **Projects Lab**.
-
-**Per-room tilesets — 12 tiles each, 36 total.** All 32 × 32, prefix `int-<room>-`.
-- [ ] `floor-01`, `-02`, `-03`
-- [ ] `wall-lower`, `wall-upper`, `wall-top`
-- [ ] `wall-corner-l`, `wall-corner-r`
-- [ ] `door-in`, `window-in`
-- [ ] `rug`, `trim`
-
-In ¾ view, `wall-upper` renders behind the player and `wall-lower` in front. Keep the visual break at exactly the halfway line so the sort looks right.
-
-**Furniture & set dressing — 26 pieces.** Prefix `furn-`.
-- [ ] `furn-desk` 64 × 32 · `furn-desk-l` 64 × 32 (corner variant)
-- [ ] `furn-chair` 32 × 32 · `furn-chair-side` 32 × 32
-- [ ] `furn-monitor` 32 × 32 · `furn-monitor-dual` 64 × 32
-- [ ] `furn-server-rack` 32 × 64 · `furn-server-rack-wide` 64 × 64
-- [ ] `furn-whiteboard` 64 × 48 · `furn-whiteboard-full` 96 × 48
-- [ ] `furn-bookshelf` 32 × 64 · `furn-bookshelf-wide` 64 × 64
-- [ ] `furn-couch` 64 × 32 · `furn-coffee-table` 32 × 32
-- [ ] `furn-plant-sm` 32 × 32 · `furn-plant-lg` 32 × 64
-- [ ] `furn-lamp-desk` 32 × 32 · `furn-water-cooler` 32 × 48
-- [ ] `furn-filing` 32 × 48 · `furn-printer` 32 × 32
-- [ ] `furn-poster-01` … `-03` 32 × 32
-- [ ] `furn-window-blind` 32 × 32 · `furn-clock` 32 × 32
-- [ ] `furn-terminal` 32 × 48
-
----
-
-## 8 · Artifacts — 8 pieces
-
-**32 × 32**, prefix `art-`. One per place, sitting in the world as a findable object. These become the v2 collection shelf, so draw them as isolated objects on transparent backgrounds.
-
-- [ ] `art-daemon` — Apple
-- [ ] `art-agent-graph` — Series
-- [ ] `art-ios-app` — CourseBite
-- [ ] `art-sp500` — S&P predictor
-- [ ] `art-solfege` — gesture recognition
-- [ ] `art-spotify` — data visualiser
-- [ ] `art-diploma` — UT Dallas
-- [ ] `art-portfolio` — this site
-
----
-
-## 9 · UI — 10 pieces
-
-Prefix `ui-`.
-
-- [ ] `ui-dialogue-box` — 9-slice, **16 px corners**, 48 × 48 source. Scales to any width.
-- [ ] `ui-name-plate` — 9-slice, 12 px corners, 36 × 36 source
-- [ ] `ui-arrow` — 16 × 16, 2 frames (blinking "continue" indicator)
-- [ ] `ui-prompt-interact` — 32 × 32, 2 frames, magenta
-- [ ] `ui-key-e`, `ui-key-arrows` — 32 × 32 each
-- [ ] `ui-icon-map`, `ui-icon-close`, `ui-icon-sound` — 16 × 16 each
-
----
-
-## Suggested order
-
-Draw in this order so there's always something playable:
-
-1. **Player sheet** — 15 frames
-2. **Grass + path + transitions** — 23 tiles → walkable world
-3. **One building (Series) + door** → a place to walk to
-4. **Your portrait + dialogue box** → conversations work
-5. **Trees, fence, bench** → the town stops looking empty
-6. Remaining buildings, then NPCs, then interiors, then artifacts
-
-After step 4 the whole system is proven end to end and everything after is content.
-
----
-
-## Cut lines, if time gets tight
-
-In the order I'd cut:
-
-1. **NPC walk cycles → idle only.** 96 frames becomes 24. Biggest saving on the list, smallest visible loss.
-2. **Water tiles.** Six tiles, purely decorative.
-3. **Interiors 3 → 1.** Ship with Series only; the engine supports the rest whenever you draw them.
-4. **Furniture variants.** Every `-wide` / `-l` variant is optional — one of each shape is enough.
-
-Cutting all four takes this from ~265 pieces to ~150 without changing the design.
+1. **Base row flush with the bottom edge** on anything taller than one tile. The engine sorts depth by the bottom edge, so padding underneath makes a sprite render in front of things it should be behind.
+2. **Position is meaning in tilesets.** `terrain-main` is an 8 × 8 grid where the engine addresses tiles by index — a tile in the wrong cell is a tile in the wrong place. Slot map is in the canvas guide.
+3. **Left-facing only** for characters. The engine mirrors for right, which saves a quarter of every character sheet.
+4. **No margin, no spacing** on tilesets. `tile-extruder` adds the border at build time; hand-drawn padding breaks it.
 
 ---
 

@@ -1,0 +1,183 @@
+{
+  "_readme": "Source of truth for every artwork canvas. The 'name' is what you type into Pixquare's Name field AND the exported filename stem - they are identical, so there is no translation step. Validate with: python3 scripts/canvas.py --check. Regenerate docs/canvas-guide.md with: python3 scripts/canvas.py --docs",
+  "tile": 32,
+  "groups": [
+    {
+      "id": "player",
+      "title": "Player",
+      "dir": "player",
+      "note": "One sheet, 4 columns x 4 rows of 32x64 frames. Draw LEFT-facing only; the engine mirrors for right. Row 0 walk-down (frames 0-3), row 1 walk-left (4-7), row 2 walk-up (8-11), row 3 idle-down/idle-left/idle-up (12-14), frame 15 spare.",
+      "items": [
+        { "name": "player-sheet", "w": 128, "h": 256, "note": "15 frames used of 16" }
+      ]
+    },
+    {
+      "id": "npc",
+      "title": "NPCs",
+      "dir": "npc",
+      "note": "Identical layout to the player sheet. If you take the cut line and make an NPC idle-only, draw row 3 and leave rows 0-2 empty - the canvas size does not change and no re-spec is needed.",
+      "items": [
+        { "name": "npc-series-lead", "w": 128, "h": 256 },
+        { "name": "npc-apple-mentor", "w": 128, "h": 256 },
+        { "name": "npc-coursebite-cofounder", "w": 128, "h": 256 },
+        { "name": "npc-utd-professor", "w": 128, "h": 256 },
+        { "name": "npc-vintage-eng", "w": 128, "h": 256 },
+        { "name": "npc-series-agent", "w": 128, "h": 256, "note": "interior" },
+        { "name": "npc-apple-engineer", "w": 128, "h": 256, "note": "interior" },
+        { "name": "npc-project-demo", "w": 128, "h": 256, "note": "interior" }
+      ]
+    },
+    {
+      "id": "terrain",
+      "title": "Terrain tileset",
+      "dir": "terrain",
+      "note": "ONE canvas, 8x8 grid of 32x32 slots. Tiled wants a single tileset image, not 40 files. Slot order is fixed - see docs/canvas-guide.md. 40 slots used, 24 reserved for growth. No margin, no spacing; tile-extruder adds the border at build.",
+      "items": [
+        { "name": "terrain-main", "w": 256, "h": 256, "note": "64 slots, 40 used" }
+      ]
+    },
+    {
+      "id": "buildings",
+      "title": "Buildings",
+      "dir": "buildings",
+      "note": "One canvas each, drawn 3/4 so the front face is visible. Base row must sit flush with the bottom edge - the engine sorts depth by the bottom edge.",
+      "items": [
+        { "name": "bld-series", "w": 128, "h": 160, "note": "blue + neutral, glassy" },
+        { "name": "bld-apple", "w": 128, "h": 160, "note": "neutral stone + glass" },
+        { "name": "bld-coursebite", "w": 96, "h": 128, "note": "warm brown / orange" },
+        { "name": "bld-utd", "w": 128, "h": 160, "note": "brick red" },
+        { "name": "bld-projects", "w": 96, "h": 160, "note": "neutral + blue - NOT magenta" },
+        { "name": "bld-series-door", "w": 32, "h": 48, "note": "magenta accent frame - enterable" },
+        { "name": "bld-apple-door", "w": 32, "h": 48, "note": "magenta accent frame - enterable" },
+        { "name": "bld-projects-door", "w": 32, "h": 48, "note": "magenta accent frame - enterable" },
+        { "name": "bld-coursebite-door", "w": 32, "h": 48, "note": "NO accent - not enterable in v1" },
+        { "name": "bld-utd-door", "w": 32, "h": 48, "note": "NO accent - not enterable in v1" }
+      ]
+    },
+    {
+      "id": "props",
+      "title": "Props",
+      "dir": "props",
+      "note": "Placed as sprites, not tiles, so sizes need not be square. Anything taller than one tile must have its base row flush with the bottom edge.",
+      "items": [
+        { "name": "prop-tree-oak", "w": 64, "h": 96 },
+        { "name": "prop-tree-pine", "w": 64, "h": 96 },
+        { "name": "prop-bush", "w": 32, "h": 32 },
+        { "name": "prop-rock-sm", "w": 32, "h": 32 },
+        { "name": "prop-rock-lg", "w": 64, "h": 32 },
+        { "name": "prop-bench", "w": 64, "h": 32 },
+        { "name": "prop-lamp", "w": 32, "h": 64 },
+        { "name": "prop-sign", "w": 32, "h": 32 },
+        { "name": "prop-mailbox", "w": 32, "h": 32 },
+        { "name": "prop-planter", "w": 32, "h": 32 },
+        { "name": "prop-bike-rack", "w": 64, "h": 32 },
+        { "name": "prop-bin", "w": 32, "h": 32 },
+        { "name": "prop-bulletin", "w": 64, "h": 48 },
+        { "name": "prop-fountain", "w": 96, "h": 96, "note": "town centrepiece" },
+        { "name": "prop-hedge", "w": 32, "h": 32 }
+      ]
+    },
+    {
+      "id": "portraits",
+      "title": "Portraits",
+      "dir": "portraits",
+      "note": "Shown in the dialogue box at 3x = 192px on screen. Hardest art in the project - budget more time each than a building. 64x64 rather than 72x72 so it stays a clean multiple of the tile size.",
+      "items": [
+        { "name": "portrait-sethvin", "w": 64, "h": 64, "note": "seen most - worth drawing twice" },
+        { "name": "portrait-series-lead", "w": 64, "h": 64 },
+        { "name": "portrait-apple-mentor", "w": 64, "h": 64 },
+        { "name": "portrait-coursebite-cofounder", "w": 64, "h": 64 },
+        { "name": "portrait-utd-professor", "w": 64, "h": 64 },
+        { "name": "portrait-vintage-eng", "w": 64, "h": 64 },
+        { "name": "portrait-series-agent", "w": 64, "h": 64 },
+        { "name": "portrait-apple-engineer", "w": 64, "h": 64 },
+        { "name": "portrait-project-demo", "w": 64, "h": 64 }
+      ]
+    },
+    {
+      "id": "interiors",
+      "title": "Interior tilesets",
+      "dir": "interiors",
+      "note": "One 4x4 tileset per room, 12 slots used of 16. In 3/4 view wall-upper renders behind the player and wall-lower in front - keep the visual break exactly at the halfway line so the depth sort looks right.",
+      "items": [
+        { "name": "int-series", "w": 128, "h": 128 },
+        { "name": "int-apple", "w": 128, "h": 128 },
+        { "name": "int-projects", "w": 128, "h": 128 }
+      ]
+    },
+    {
+      "id": "furniture",
+      "title": "Furniture and set dressing",
+      "dir": "furniture",
+      "note": "Shared across all three interiors. Every -wide / -l variant is optional; one of each shape is enough if time is short.",
+      "items": [
+        { "name": "furn-desk", "w": 64, "h": 32 },
+        { "name": "furn-desk-l", "w": 64, "h": 32, "optional": true },
+        { "name": "furn-chair", "w": 32, "h": 32 },
+        { "name": "furn-chair-side", "w": 32, "h": 32, "optional": true },
+        { "name": "furn-monitor", "w": 32, "h": 32 },
+        { "name": "furn-monitor-dual", "w": 64, "h": 32, "optional": true },
+        { "name": "furn-server-rack", "w": 32, "h": 64 },
+        { "name": "furn-server-rack-wide", "w": 64, "h": 64, "optional": true },
+        { "name": "furn-whiteboard", "w": 64, "h": 48 },
+        { "name": "furn-whiteboard-full", "w": 96, "h": 48, "optional": true },
+        { "name": "furn-bookshelf", "w": 32, "h": 64 },
+        { "name": "furn-bookshelf-wide", "w": 64, "h": 64, "optional": true },
+        { "name": "furn-couch", "w": 64, "h": 32 },
+        { "name": "furn-coffee-table", "w": 32, "h": 32 },
+        { "name": "furn-plant-sm", "w": 32, "h": 32 },
+        { "name": "furn-plant-lg", "w": 32, "h": 64 },
+        { "name": "furn-lamp-desk", "w": 32, "h": 32 },
+        { "name": "furn-water-cooler", "w": 32, "h": 48 },
+        { "name": "furn-filing", "w": 32, "h": 48 },
+        { "name": "furn-printer", "w": 32, "h": 32 },
+        { "name": "furn-poster-01", "w": 32, "h": 32 },
+        { "name": "furn-poster-02", "w": 32, "h": 32 },
+        { "name": "furn-poster-03", "w": 32, "h": 32 },
+        { "name": "furn-window-blind", "w": 32, "h": 32 },
+        { "name": "furn-clock", "w": 32, "h": 32 },
+        { "name": "furn-terminal", "w": 32, "h": 48 }
+      ]
+    },
+    {
+      "id": "artifacts",
+      "title": "Artifacts",
+      "dir": "artifacts",
+      "note": "ONE sheet, 8 slots of 32x32 in a row. Order: daemon (Apple), agent-graph (Series), ios-app (CourseBite), sp500, solfege, spotify, diploma (UTD), portfolio. These become the v2 collection shelf.",
+      "items": [
+        { "name": "artifacts-sheet", "w": 256, "h": 32, "note": "8 slots" }
+      ]
+    },
+    {
+      "id": "ui",
+      "title": "UI",
+      "dir": "ui",
+      "note": "Not world art - these are drawn once and scaled by the engine. 9-slice frames must have their corner size respected exactly or the stretch will smear.",
+      "items": [
+        { "name": "ui-dialogue-box", "w": 48, "h": 48, "note": "9-slice, 16px corners" },
+        { "name": "ui-name-plate", "w": 36, "h": 36, "note": "9-slice, 12px corners" },
+        { "name": "ui-arrow", "w": 32, "h": 16, "note": "2 frames of 16x16, blinking" },
+        { "name": "ui-prompt-interact", "w": 64, "h": 32, "note": "2 frames of 32x32, magenta" },
+        { "name": "ui-key-e", "w": 32, "h": 32 },
+        { "name": "ui-key-arrows", "w": 32, "h": 32 },
+        { "name": "ui-icons", "w": 48, "h": 16, "note": "3 icons of 16x16: map, close, sound" }
+      ]
+    }
+  ],
+  "terrain_slots": [
+    ["grass-01", "grass-02", "grass-03", "grass-04", "grass-flower", "grass-rock", "grass-patch", "-"],
+    ["path-01", "path-02", "path-03", "path-solo", "path-n", "path-s", "path-e", "path-w"],
+    ["path-ne", "path-nw", "path-se", "path-sw", "path-inner-ne", "path-inner-nw", "path-inner-se", "path-inner-sw"],
+    ["ledge-top", "ledge-left", "ledge-right", "ledge-corner-l", "ledge-corner-r", "ledge-face", "-", "-"],
+    ["fence-h", "fence-v", "fence-corner-l", "fence-corner-r", "fence-post", "-", "-", "-"],
+    ["water-01", "water-02", "water-edge-n", "water-edge-s", "water-edge-e", "water-edge-w", "-", "-"],
+    ["-", "-", "-", "-", "-", "-", "-", "-"],
+    ["-", "-", "-", "-", "-", "-", "-", "-"]
+  ],
+  "interior_slots": [
+    ["floor-01", "floor-02", "floor-03", "rug"],
+    ["wall-lower", "wall-upper", "wall-top", "trim"],
+    ["wall-corner-l", "wall-corner-r", "door-in", "window-in"],
+    ["-", "-", "-", "-"]
+  ]
+}

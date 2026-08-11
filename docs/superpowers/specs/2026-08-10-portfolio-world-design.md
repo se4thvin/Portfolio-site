@@ -128,7 +128,7 @@ Navigation: with Blog gone the dock is Home plus socials plus theme toggle, so i
 | Palette discipline | Enforced by the editor; `scripts/check-palette.py` is the CI backstop |
 | Art source | Hand-drawn by Sethvin |
 
-Full breakdown in [`docs/asset-manifest.md`](../../asset-manifest.md) — ~265 pieces with dimensions and filenames.
+Full breakdown in [`docs/asset-manifest.md`](../../asset-manifest.md). Exact canvas dimensions and names in [`docs/canvas-guide.md`](../../canvas-guide.md), generated from `art/canvas-spec.json` and enforced by `scripts/canvas.py --check`, so the artist-facing guide and the validator cannot drift apart. 81 canvases.
 
 ### Lighting
 
