@@ -30,10 +30,9 @@ def state_path(state):
     return os.path.join(PALETTE_DIR, f"apollo-{state}.gpl")
 
 
-def load_state(state, drop_sentinel=True):
-    """Load one lighting state. Drops the index-0 transparent sentinel."""
-    entries = load_gpl(state_path(state))
-    return entries[1:] if drop_sentinel else entries
+def load_state(state):
+    """Load one lighting state. All entries are drawable colours."""
+    return load_gpl(state_path(state))
 
 
 def hexstr(rgb):
