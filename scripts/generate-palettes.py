@@ -135,21 +135,51 @@ def main():
     SENTINEL = ("ff00ff", "TRANSPARENT - do not use")
 
     demo = {}
+    demo_full = {}
     for state, cfg in STATES.items():
         entries = [SENTINEL]
         flat = {}
+        ordered = []
         for ramp, cols in APOLLO:
             for i, hx in enumerate(cols):
                 out = grade(hx, ramp, cfg)
                 entries.append((out, f"{ramp}-{i}"))
                 flat[f"{ramp}-{i}"] = "#" + out
+                ordered.append((f"{ramp}-{i}", "#" + out))
         write_gpl(os.path.join(outdir, f"apollo-{state}.gpl"),
                   f"Apollo {state.title()}", entries)
         demo[state] = flat
+        demo_full[state] = ordered
         print(f"palette/apollo-{state}.gpl  ({len(entries)} entries)")
 
     with open(os.path.join(outdir, "demo-colors.json"), "w") as f:
         json.dump(demo, f, indent=1)
+
+    # .hex — plain list, the most widely accepted import format anywhere
+    for state in STATES:
+        with open(os.path.join(outdir, f"apollo-{state}.hex"), "w") as f:
+            for key, hx in demo_full[state]:
+                f.write(hx.lstrip("#").upper() + "\n")
+
+    # PNG swatch strip — a universal fallback: every pixel-art app can open a
+    # PNG and eyedrop from it, even ones that import no palette format at all.
+    try:
+        from PIL import Image
+        for state in STATES:
+            cols = demo_full[state]
+            sw = 16
+            img = Image.new("RGB", (sw * len(cols), sw))
+            px = img.load()
+            for i, (_, hx) in enumerate(cols):
+                h = hx.lstrip("#")
+                rgb = tuple(int(h[j:j + 2], 16) for j in (0, 2, 4))
+                for x in range(sw):
+                    for y in range(sw):
+                        px[i * sw + x, y] = rgb
+            img.save(os.path.join(outdir, f"apollo-{state}.png"))
+        print("\nalso wrote .hex and .png swatch strips for each state")
+    except ImportError:
+        print("\n(PIL not available — skipped .png swatch strips)")
 
     # quick console check of the accent across states
     print("\naccent (magenta-4) by state:")

@@ -19,20 +19,45 @@ These apply to every file. Getting one wrong means a repaint, so they're worth r
 | Accent | `#c65197` — **interactive objects only** |
 | Background | Transparent. Never composite onto grass. |
 | Scale | Save at **1×**. A 32×32 tile is a 32×32 file. The engine upscales 3–4× at render. |
-| Colour mode | **Indexed**, locked to `palette/apollo-day.gpl` |
+| Editor | **Resprite** |
+| Palette | Load `palette/apollo-day.gpl` — **draw against day only** |
 | Format | Export PNG; `oxipng`/`pngquant` picks the final encoding at build |
 | Naming | `kebab-case.png`, prefixed by category as listed below |
 
-### Colour mode — set this before drawing anything
+### Palette discipline — read this before drawing anything
 
-Work in **Indexed** mode in Aseprite with the shared palette loaded. The picker then physically cannot produce an off-palette colour, which enforces coherence mechanically rather than by discipline. It also makes palette swaps (day/night, interior lighting) a re-map rather than a repaint.
+**Resprite does not maintain true indexed-colour files.** It edits and saves full-colour pixels by design, so unlike Aseprite's Indexed mode there is nothing stopping an off-palette colour from ending up in a tile. That changes how the palette is enforced, and it's worth understanding why it matters more here than on a normal art project.
 
-- **The palette lives in the repo** at `palette/apollo-day.gpl` — one file, shared by every asset. Start from Apollo 46 and let it grow to ~64–80 as you add intermediate steps *within* existing ramps for painterly shading. Growing it deliberately is fine; sampling arbitrarily is not. **Add new steps in `scripts/generate-palettes.py`, not to the `.gpl` by hand** — the file is generated, and the three lighting variants have to stay index-parallel with it. Re-run the script and commit all four.
-- **Index 0 is transparent.** Don't assign a colour to it.
-- **No partial alpha** — and none is needed. Soft shadows, the magenta door glow, and fades are runtime effects applied by Phaser via sprite alpha and tint. Draw hard edges; let the engine do the soft parts.
-- **Decide now, not later.** Converting RGB → Indexed after the fact snaps every colour to its nearest palette entry, silently moving anything drawn off-palette.
+Lighting variants are produced by **exact colour substitution** — every day-palette colour maps to a defined dusk, night and interior colour. A pixel that isn't in the day palette has no defined value in the other three states, so it passes through unchanged and renders wrong in whichever lighting state you weren't looking at. That's a bug you find weeks later, in one state, on one tile.
 
-Shipping format is unrelated: WebGL uploads all textures as RGBA regardless, so indexed buys transfer size only. Export plain PNG and let the build optimiser choose the encoding.
+So the enforcement moved from the editor to a script:
+
+```bash
+python3 scripts/check-palette.py art/
+```
+
+It walks every PNG, reports any off-palette colour with a pixel count, the first coordinate, and the nearest legal swatch to replace it with. Run it before you commit art. It runs in CI too.
+
+**Turn on Auto replace** (Menu ▸ Palette, iOS) while you work. It replaces matching pixels when you edit a swatch, which is the closest thing Resprite has to palette-driven recolouring and makes staying on-palette much easier in practice.
+
+Other rules:
+
+- **The palette lives in the repo** at `palette/apollo-day.gpl` — one file, shared by every asset. Start from Apollo 46 and let it grow to ~64–80 as you add intermediate steps *within* existing ramps for painterly shading. Growing it deliberately is fine; sampling arbitrarily is not. **Add new steps in `scripts/generate-palettes.py`, not to the `.gpl` by hand** — the file is generated, and the three lighting variants must stay index-parallel with it. Re-run the script and commit all four.
+- **No partial alpha.** Fully opaque or fully transparent. Soft shadows, the magenta door glow and fades are runtime effects applied by Phaser via sprite alpha and tint. Draw hard edges; let the engine do the soft parts. (Pixels below alpha 8 are treated as transparent and ignored by both scripts.)
+
+### Getting the palette into Resprite
+
+Resprite imports **`.gpl`** directly, and every state is also provided as `.hex` and as a PNG swatch strip:
+
+```
+palette/apollo-day.gpl   ← import this one
+palette/apollo-day.hex   ← fallback: plain hex list
+palette/apollo-day.png   ← fallback: eyedrop from the strip
+```
+
+> **Known gotcha:** if you ever download a `.gpl` from Lospec on iOS, Safari saves it as `palette.gpl.html`. Resprite won't recognise it until you rename it to end in `.gpl` — long-press in Files ▸ Rename. This doesn't affect the repo copies, only web downloads.
+
+Shipping format is a separate question and not yours to worry about: WebGL uploads every texture as RGBA regardless, so palette encoding only affects transfer size. Export plain PNG and let the build optimiser choose.
 
 **Material ramps** — assign once, never deviate:
 
@@ -52,11 +77,15 @@ Shipping format is unrelated: WebGL uploads all textures as RGBA regardless, so 
 
 ## Pipeline
 
-1. **Aseprite** — draw tiles and sprites. Export tilesets as a plain grid, **no margin, no spacing**. Don't hand-draw padding; a build step adds it.
-2. **tile-extruder** — `npx tile-extruder --tileWidth 32 --tileHeight 32 --input raw/town.png --output public/game/v1/tiles/town.png`
-3. **Tiled** ([mapeditor.org](https://www.mapeditor.org), free) — import tilesets, paint maps, export JSON
-4. Drop PNGs in `public/game/v1/art/`, JSON in `public/game/v1/maps/`
-5. Engine reads both — no code changes needed for new art
+1. **Resprite** — draw against `apollo-day.gpl`. Export tilesets as a plain grid, **no margin, no spacing**. Don't hand-draw padding; a build step adds it. Save sources to `art/`.
+2. **Validate** — `python3 scripts/check-palette.py art/` → must pass before anything downstream is meaningful
+3. **Lighting** — `python3 scripts/apply-lighting.py art/ --out public/game/v1` → writes dusk/night/interior variants
+4. **tile-extruder** — `npx tile-extruder --tileWidth 32 --tileHeight 32 --input art/town.png --output public/game/v1/tiles/town.png`
+5. **Tiled** ([mapeditor.org](https://www.mapeditor.org), free) — import tilesets, paint maps, export JSON
+6. Drop JSON in `public/game/v1/maps/`
+7. Engine reads both — no code changes needed for new art
+
+Steps 2–4 will be wrapped in a single `npm run art` once the engine work starts.
 
 Set Tiled to a **32 × 32 grid, orthogonal** orientation.
 
