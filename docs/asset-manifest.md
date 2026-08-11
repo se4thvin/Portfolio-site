@@ -19,8 +19,20 @@ These apply to every file. Getting one wrong means a repaint, so they're worth r
 | Accent | `#c65197` — **interactive objects only** |
 | Background | Transparent. Never composite onto grass. |
 | Scale | Save at **1×**. A 32×32 tile is a 32×32 file. The engine upscales 3–4× at render. |
-| Format | PNG-32 |
+| Colour mode | **Indexed**, locked to `palette/apollo-extended.gpl` |
+| Format | Export PNG; `oxipng`/`pngquant` picks the final encoding at build |
 | Naming | `kebab-case.png`, prefixed by category as listed below |
+
+### Colour mode — set this before drawing anything
+
+Work in **Indexed** mode in Aseprite with the shared palette loaded. The picker then physically cannot produce an off-palette colour, which enforces coherence mechanically rather than by discipline. It also makes palette swaps (day/night, interior lighting) a re-map rather than a repaint.
+
+- **The palette lives in the repo** at `palette/apollo-extended.gpl` — one file, shared by every asset. Start from Apollo 46 and let it grow to ~64–80 as you add intermediate steps *within* existing ramps for painterly shading. Growing it deliberately is fine; sampling arbitrarily is not. Commit the file whenever it changes.
+- **Index 0 is transparent.** Don't assign a colour to it.
+- **No partial alpha** — and none is needed. Soft shadows, the magenta door glow, and fades are runtime effects applied by Phaser via sprite alpha and tint. Draw hard edges; let the engine do the soft parts.
+- **Decide now, not later.** Converting RGB → Indexed after the fact snaps every colour to its nearest palette entry, silently moving anything drawn off-palette.
+
+Shipping format is unrelated: WebGL uploads all textures as RGBA regardless, so indexed buys transfer size only. Export plain PNG and let the build optimiser choose the encoding.
 
 **Material ramps** — assign once, never deviate:
 

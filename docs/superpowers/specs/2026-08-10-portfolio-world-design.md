@@ -124,6 +124,7 @@ Navigation: with Blog gone the dock is Home plus socials plus theme toggle, so i
 | Palette | Apollo 46, extended within ramps only |
 | Dialogue | Portrait boxes, Stardew-style |
 | Character sprites | 32 × 64, 2 tiles tall |
+| Colour mode | Indexed, locked to a shared extended-Apollo palette in the repo |
 | Art source | Hand-drawn by Sethvin |
 
 Full breakdown in [`docs/asset-manifest.md`](../../asset-manifest.md) — ~265 pieces with dimensions and filenames.
