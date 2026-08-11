@@ -124,8 +124,8 @@ Navigation: with Blog gone the dock is Home plus socials plus theme toggle, so i
 | Palette | Apollo 46, extended within ramps only |
 | Dialogue | Portrait boxes, Stardew-style |
 | Character sprites | 32 × 64, 2 tiles tall |
-| Editor | Resprite (full-colour; no indexed mode) |
-| Palette discipline | Enforced by `scripts/check-palette.py`, not by the editor |
+| Editor | Pixquare, Indexed mode with the palette locked |
+| Palette discipline | Enforced by the editor; `scripts/check-palette.py` is the CI backstop |
 | Art source | Hand-drawn by Sethvin |
 
 Full breakdown in [`docs/asset-manifest.md`](../../asset-manifest.md) — ~265 pieces with dimensions and filenames.
@@ -143,9 +143,9 @@ Four lighting states, produced as index-parallel palette variants by `scripts/ge
 
 Every variant preserves index order, so entry *N* is the same material step in all four. Lighting is therefore a substitution, never a repaint.
 
-**Applied by exact colour substitution, not index re-mapping.** Resprite does not maintain indexed-colour files — it saves full-colour pixels by design — so the pipeline cannot rely on stored palette indices. `scripts/apply-lighting.py` instead maps each day-palette RGB to its counterpart in the target state, which the index-parallel palettes make well-defined.
+**Applied by exact colour substitution on exported PNGs**, not by re-mapping stored indices. `scripts/apply-lighting.py` maps each day-palette RGB to its counterpart in the target state, which the index-parallel palettes make well-defined. Working on exported RGB rather than on index data keeps the pipeline independent of which editor produced the file.
 
-The consequence is that **palette discipline can no longer be enforced by the editor**, as Aseprite's Indexed mode would have. A colour outside the day palette has no defined value in the other three states, so it passes through unchanged and renders wrong in whichever state wasn't being looked at. `scripts/check-palette.py` replaces the editor's guarantee: it walks every PNG, reports off-palette colours with pixel counts, first coordinates and the nearest legal swatch, and exits non-zero. It gates the art pipeline and runs in CI.
+A colour outside the day palette has no defined value in the other three states — it passes through unchanged and renders wrong in whichever state wasn't being looked at. Two defences: Pixquare's Indexed mode with a locked palette makes producing one difficult in the first place, and `scripts/check-palette.py` gates the pipeline in CI, reporting off-palette colours with pixel counts, first coordinates and the nearest legal swatch, exiting non-zero.
 
 **Grading is multiplicative, not hue-rotating.** An earlier generator rotated each colour toward a target hue and produced two failures worth recording: hue rotation takes the shortest arc around the wheel, so a ramp straddling the wheel sent different steps in opposite directions (dusk turned mid-blue purple while turning cyan green); and night pushed the brown ramp to `#834588`, a magenta — putting the reserved accent hue on every wooden surface after dark. Multiplying by a light colour is what real light does and cannot flip a hue.
 
@@ -210,7 +210,7 @@ public/
 
 **Bundle:** ~345 KB gzipped, measured — not the ~300 KB originally estimated. Phaser 4 is ~12% *larger* than Phaser 3. **Tree-shaking does not work**: the published `phaser.esm.js` is a webpack bundle re-exported as ESM, with no `sideEffects` field and no subpath exports. Claims to the contrary trace to a 2019 devlog describing an abandoned modular rewrite. The only real lever is the arcade-only build (~33 KB saving, UMD-only, needs a webpack alias) and it isn't worth taking. The `/world` route budget is therefore ~345 KB, and the résumé door still downloads none of it.
 
-**Map pipeline:** Resprite → PNG → `check-palette` → `apply-lighting` → **tile-extruder** → Tiled (32 × 32 orthogonal) → JSON → `public/game/v1/maps/`.
+**Map pipeline:** Pixquare (Indexed) → PNG → `check-palette` → `apply-lighting` → **tile-extruder** → Tiled (32 × 32 orthogonal) → JSON → `public/game/v1/maps/`.
 
 > The extrusion step is not optional. Without a 1 px extruded border, the GPU samples adjacent texels at tile edges and renders visible seams between tiles. Extruded tilesets load with `addTilesetImage(name, key, 32, 32, 1, 2)` — margin 1, spacing 2.
 
@@ -295,5 +295,5 @@ Mitigations, in order of preference:
 | Progression loop | Deferred to v2 |
 | World scope | One town + three interiors |
 | Engine | Phaser 4.2.1, dynamically imported (corrected from Phaser 3 after doc research) |
-| Art editor | Resprite (no indexed mode; palette enforced by script) |
+| Art editor | Pixquare — Indexed mode, palette locked, tilemap layer |
 | Résumé pixel level | Pixel chrome only — hard edges and stepped shadows, all type in Inter |

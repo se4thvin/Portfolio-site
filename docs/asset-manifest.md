@@ -14,48 +14,70 @@ These apply to every file. Getting one wrong means a repaint, so they're worth r
 |---|---|
 | Tile size | **32 × 32** |
 | Perspective | **¾ view** — you see building fronts, not roofs |
-| Palette | **Apollo 46** ([lospec.com/palette-list/apollo](https://lospec.com/palette-list/apollo)) |
+| Palette | **Apollo 46** — load the **day** palette and draw against it only |
 | Shading | Extend *within* an Apollo ramp for soft transitions. Never invent a hue outside it. |
 | Accent | `#c65197` — **interactive objects only** |
 | Background | Transparent. Never composite onto grass. |
 | Scale | Save at **1×**. A 32×32 tile is a 32×32 file. The engine upscales 3–4× at render. |
-| Editor | **Resprite** |
-| Palette | Load `palette/apollo-day.gpl` — **draw against day only** |
+| Editor | **Pixquare** (recommended) or Resprite |
+| Colour mode | **Indexed**, palette locked — Pixquare only |
 | Format | Export PNG; `oxipng`/`pngquant` picks the final encoding at build |
 | Naming | `kebab-case.png`, prefixed by category as listed below |
 
-### Palette discipline — read this before drawing anything
+### Which app — Pixquare, and why it matters
 
-**Resprite does not maintain true indexed-colour files.** It edits and saves full-colour pixels by design, so unlike Aseprite's Indexed mode there is nothing stopping an off-palette colour from ending up in a tile. That changes how the palette is enforced, and it's worth understanding why it matters more here than on a normal art project.
+Both work, but **Pixquare is the better fit for this project** on three counts, all of which are about this specific pipeline rather than general quality:
 
-Lighting variants are produced by **exact colour substitution** — every day-palette colour maps to a defined dusk, night and interior colour. A pixel that isn't in the day palette has no defined value in the other three states, so it passes through unchanged and renders wrong in whichever lighting state you weren't looking at. That's a bug you find weeks later, in one state, on one tile.
+| | Pixquare | Resprite |
+|---|---|---|
+| **Indexed colour mode** | ✅ | ❌ full-colour only |
+| **Palette lock** | ✅ can't delete locked colours | — |
+| **Tileset / tilemap system** | ✅ | — |
+| Palette import | `.px`, `.ase`, **image** | `.gpl`, `.rpl` |
 
-So the enforcement moved from the editor to a script:
+**Indexed mode is the deciding factor.** In indexed mode the palette *dictates* the artwork — pixels store palette indices, so an off-palette colour is not something you can accidentally produce. Combined with palette lock, the rule stops depending on your discipline at 1am on tile 180.
+
+That matters more here than on a normal art project. Lighting variants are produced by **exact colour substitution** — every day-palette colour maps to a defined dusk, night and interior value. A pixel outside the day palette has no defined value in the other three states, so it passes through unchanged and renders wrong in whichever lighting state you weren't looking at. That's a bug you find weeks later, on one tile, in one lighting condition.
+
+The **tileset system** is a bonus that lands squarely on what you're drawing — you're producing a 32 × 32 tileset, and Pixquare has a tilemap layer built for exactly that.
+
+**Set up:** new artwork ▸ colour mode **Indexed** ▸ import the palette ▸ leave it **locked**.
+
+**Bonus you get for free in indexed mode:** swap the loaded palette to `apollo-night-import.png` and the artwork you're looking at instantly becomes its night version, because indexed pixels reference palette slots rather than colours. You can check how a tile reads after dark without leaving the app or running the build. Swap back to day before you keep drawing.
+
+### The validator runs either way
 
 ```bash
 python3 scripts/check-palette.py art/
 ```
 
-It walks every PNG, reports any off-palette colour with a pixel count, the first coordinate, and the nearest legal swatch to replace it with. Run it before you commit art. It runs in CI too.
+It walks every PNG, reports any off-palette colour with a pixel count, first coordinate, and the nearest legal swatch to replace it with. Indexed mode should make it always pass — treat it as the seatbelt, not the brake. It runs in CI so a stray pixel can never reach the engine.
 
-**Turn on Auto replace** (Menu ▸ Palette, iOS) while you work. It replaces matching pixels when you edit a swatch, which is the closest thing Resprite has to palette-driven recolouring and makes staying on-palette much easier in practice.
+**If you stay on Resprite:** it has no indexed mode and saves full-colour pixels by design, so the validator becomes the *only* enforcement rather than a backstop. Turn on **Auto replace** (Menu ▸ Palette, iOS) — it updates matching pixels when you edit a swatch, which is the nearest equivalent — and run the validator often.
 
 Other rules:
 
-- **The palette lives in the repo** at `palette/apollo-day.gpl` — one file, shared by every asset. Start from Apollo 46 and let it grow to ~64–80 as you add intermediate steps *within* existing ramps for painterly shading. Growing it deliberately is fine; sampling arbitrarily is not. **Add new steps in `scripts/generate-palettes.py`, not to the `.gpl` by hand** — the file is generated, and the three lighting variants must stay index-parallel with it. Re-run the script and commit all four.
+- **The palette lives in the repo** in `palette/` — one source of truth, emitted in four formats.  Start from Apollo 46 and let it grow to ~64–80 as you add intermediate steps *within* existing ramps for painterly shading. Growing it deliberately is fine; sampling arbitrarily is not. **Add new steps in `scripts/generate-palettes.py`, not to the `.gpl` by hand** — the file is generated, and the three lighting variants must stay index-parallel with it. Re-run the script and commit all four.
 - **No partial alpha.** Fully opaque or fully transparent. Soft shadows, the magenta door glow and fades are runtime effects applied by Phaser via sprite alpha and tint. Draw hard edges; let the engine do the soft parts. (Pixels below alpha 8 are treated as transparent and ignored by both scripts.)
 
-### Getting the palette into Resprite
+### Getting the palette in
 
-Resprite imports **`.gpl`** directly, and every state is also provided as `.hex` and as a PNG swatch strip:
+Every state ships in four forms because the two apps read different things — **Pixquare does not import `.gpl`**, and Resprite does not import images.
 
 ```
-palette/apollo-day.gpl   ← import this one
-palette/apollo-day.hex   ← fallback: plain hex list
-palette/apollo-day.png   ← fallback: eyedrop from the strip
+palette/apollo-day-import.png   ← Pixquare:  46 × 1, one pixel per colour
+palette/apollo-day.gpl          ← Resprite:  Menu ▸ Palette ▸ Import
+palette/apollo-day.hex          ← fallback:  plain hex list
+palette/apollo-day.png          ← reference: 16 px swatches to eyedrop from
 ```
 
-> **Known gotcha:** if you ever download a `.gpl` from Lospec on iOS, Safari saves it as `palette.gpl.html`. Resprite won't recognise it until you rename it to end in `.gpl` — long-press in Files ▸ Rename. This doesn't affect the repo copies, only web downloads.
+**Pixquare:** palette panel ▸ `…` ▸ Import/Load ▸ Files ▸ `apollo-day-import.png`. One pixel per colour means no ambiguity about count or order — it will read exactly 46, in ramp order. (Pixquare truncates image palettes at 254 colours; we're well under.)
+
+**Resprite:** Menu ▸ Palette ▸ Import ▸ `apollo-day.gpl`.
+
+> **Gotcha, Resprite + Lospec only:** downloading a `.gpl` from Lospec on iOS makes Safari save it as `palette.gpl.html`, which Resprite won't recognise until renamed to end in `.gpl` (long-press in Files ▸ Rename). Doesn't affect the repo copies.
+
+You only ever import the **day** palette. Dusk, night and interior are applied by the build.
 
 Shipping format is a separate question and not yours to worry about: WebGL uploads every texture as RGBA regardless, so palette encoding only affects transfer size. Export plain PNG and let the build optimiser choose.
 
@@ -77,7 +99,7 @@ Shipping format is a separate question and not yours to worry about: WebGL uploa
 
 ## Pipeline
 
-1. **Resprite** — draw against `apollo-day.gpl`. Export tilesets as a plain grid, **no margin, no spacing**. Don't hand-draw padding; a build step adds it. Save sources to `art/`.
+1. **Pixquare** (Indexed mode, palette locked) — draw against the day palette. Export tilesets as a plain grid, **no margin, no spacing**. Don't hand-draw padding; a build step adds it. Save sources to `art/`.
 2. **Validate** — `python3 scripts/check-palette.py art/` → must pass before anything downstream is meaningful
 3. **Lighting** — `python3 scripts/apply-lighting.py art/ --out public/game/v1` → writes dusk/night/interior variants
 4. **tile-extruder** — `npx tile-extruder --tileWidth 32 --tileHeight 32 --input art/town.png --output public/game/v1/tiles/town.png`

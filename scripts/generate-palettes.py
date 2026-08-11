@@ -163,25 +163,37 @@ def main():
             for key, hx in demo_full[state]:
                 f.write(hx.lstrip("#").upper() + "\n")
 
-    # PNG swatch strip — a universal fallback: every pixel-art app can open a
-    # PNG and eyedrop from it, even ones that import no palette format at all.
+    # Two PNGs per state, for two different jobs.
+    #
+    #   *-import.png  one pixel per colour, in ramp order. This is the file to
+    #                 import into apps that read palettes from images (Pixquare
+    #                 takes .px / .ase / image, but NOT .gpl). One pixel per
+    #                 entry leaves no ambiguity about colour count or order.
+    #   *.png         16 px swatches, for looking at and eyedropping from.
     try:
         from PIL import Image
         for state in STATES:
             cols = demo_full[state]
-            sw = 16
-            img = Image.new("RGB", (sw * len(cols), sw))
-            px = img.load()
-            for i, (_, hx) in enumerate(cols):
+            rgbs = []
+            for _, hx in cols:
                 h = hx.lstrip("#")
-                rgb = tuple(int(h[j:j + 2], 16) for j in (0, 2, 4))
+                rgbs.append(tuple(int(h[j:j + 2], 16) for j in (0, 2, 4)))
+
+            exact = Image.new("RGB", (len(rgbs), 1))
+            exact.putdata(rgbs)
+            exact.save(os.path.join(outdir, f"apollo-{state}-import.png"))
+
+            sw = 16
+            big = Image.new("RGB", (sw * len(rgbs), sw))
+            px = big.load()
+            for i, rgb in enumerate(rgbs):
                 for x in range(sw):
                     for y in range(sw):
                         px[i * sw + x, y] = rgb
-            img.save(os.path.join(outdir, f"apollo-{state}.png"))
-        print("\nalso wrote .hex and .png swatch strips for each state")
+            big.save(os.path.join(outdir, f"apollo-{state}.png"))
+        print("\nalso wrote .hex, -import.png (1 px/colour) and .png swatch strips")
     except ImportError:
-        print("\n(PIL not available — skipped .png swatch strips)")
+        print("\n(PIL not available — skipped .png strips)")
 
     # quick console check of the accent across states
     print("\naccent (magenta-4) by state:")
