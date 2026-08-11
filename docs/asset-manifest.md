@@ -40,12 +40,22 @@ These apply to every file. Getting one wrong means a repaint, so they're worth r
 
 ## Pipeline
 
-1. **Aseprite** — draw tiles and sprites, export as PNG spritesheets
-2. **Tiled** ([mapeditor.org](https://www.mapeditor.org), free) — import tileset PNGs, paint maps, export JSON
-3. Drop PNGs in `public/game/art/`, JSON in `public/game/maps/`
-4. Engine reads both — no code changes needed for new art
+1. **Aseprite** — draw tiles and sprites. Export tilesets as a plain grid, **no margin, no spacing**. Don't hand-draw padding; a build step adds it.
+2. **tile-extruder** — `npx tile-extruder --tileWidth 32 --tileHeight 32 --input raw/town.png --output public/game/v1/tiles/town.png`
+3. **Tiled** ([mapeditor.org](https://www.mapeditor.org), free) — import tilesets, paint maps, export JSON
+4. Drop PNGs in `public/game/v1/art/`, JSON in `public/game/v1/maps/`
+5. Engine reads both — no code changes needed for new art
 
-Set Tiled to a 32×32 grid, orthogonal orientation.
+Set Tiled to a **32 × 32 grid, orthogonal** orientation.
+
+> **Why the extrusion step exists.** Without a 1 px duplicated border around each tile, the GPU samples neighbouring texels at tile edges and you get thin seams between every tile — visible as a faint grid over the whole map. Extrusion is a build step, not something you draw. Keep your Aseprite sources clean and un-padded; re-run the command whenever a tileset changes.
+
+> **Why the path is versioned (`v1`).** Next.js serves `public/` with `Cache-Control: max-age=0` and no content hashing, so a returning visitor can get a stale tileset after you redraw one. Bumping to `v2/` when you do a significant art pass sidesteps it entirely.
+
+### Two rules when authoring in Tiled
+
+- **Doors, spawn points and NPC markers must be rectangles or points — never tile objects.** Tiled reports tile-object coordinates from the *bottom-left* while rectangles report *top-left*, and Phaser passes both through unchanged. Using rectangles avoids an entire class of "the door is 96 px too low" bugs.
+- **Mark collision with a custom boolean property `collides` in the tileset editor**, not by tile index. Index-based collision breaks the moment you reorder or add a tile.
 
 ---
 

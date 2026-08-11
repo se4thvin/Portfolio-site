@@ -166,9 +166,38 @@ public/
   game/maps/          — Tiled JSON exports
 ```
 
-**Engine:** Phaser 3, dynamically imported on `/world` only (`next/dynamic`, `ssr: false`). ~300 KB gzipped that the résumé door never downloads. Phaser provides tilemap loading, sprite animation, camera follow, collision and input — so implementation time goes to dialogue, interiors and polish rather than engine plumbing.
+**Engine:** **Phaser 4.2.1**, dynamically imported on `/world` only. Phaser 3.90.0 (May 2025) is the final Phaser 3 release and receives no further fixes; the official `phaserjs/template-nextjs` ships Phaser 4, and Phaser's own guidance is that there is no reason to start a new project on 3. None of the v4 breaking changes (render pipelines, FX/masks, `Mesh`/`Plane` removal) touch a Tilemap/Arcade/Scene/Input RPG.
 
-**Map pipeline:** Aseprite → PNG → Tiled (32 × 32 orthogonal) → JSON → `public/game/maps/`. New maps require no code changes.
+**Bundle:** ~345 KB gzipped, measured — not the ~300 KB originally estimated. Phaser 4 is ~12% *larger* than Phaser 3. **Tree-shaking does not work**: the published `phaser.esm.js` is a webpack bundle re-exported as ESM, with no `sideEffects` field and no subpath exports. Claims to the contrary trace to a 2019 devlog describing an abandoned modular rewrite. The only real lever is the arcade-only build (~33 KB saving, UMD-only, needs a webpack alias) and it isn't worth taking. The `/world` route budget is therefore ~345 KB, and the résumé door still downloads none of it.
+
+**Map pipeline:** Aseprite → PNG → **tile-extruder** → Tiled (32 × 32 orthogonal) → JSON → `public/game/maps/`.
+
+> The extrusion step is not optional. Without a 1 px extruded border, the GPU samples adjacent texels at tile edges and renders visible seams between tiles. Extruded tilesets load with `addTilesetImage(name, key, 32, 32, 1, 2)` — margin 1, spacing 2.
+
+### Verified engine constraints
+
+Each of these was confirmed against Phaser source, shipped types, or measurement. They are implementation requirements, not preferences.
+
+| Constraint | Why |
+|---|---|
+| `'use client'` wrapper around the `next/dynamic` import | `ssr: false` is forbidden in Server Components. Phaser touches `window` at module-evaluation time and crashes SSR outright. |
+| No official App Router template exists | The only Phaser Next template is Pages Router. The lifecycle component must be adapted, not copied. |
+| Guard `Game` creation against double-invoke | `Game.destroy()` only sets `pendingDestroy` and tears down on the *next frame*. With `reactStrictMode: true` (already set in this repo), dev mount→unmount→remount briefly yields two canvases and runs `create()` twice. |
+| `destroy(true)` — never `destroy(true, true)` | `noReturn: true` frees core plugins permanently; no further `Game` can be created on the page. |
+| `EventBus.off(...)` on scene `SHUTDOWN` | The EventBus is a module singleton, not owned by the Game or Scene. Every `EventBus.on` inside a Scene leaks across restarts. The official template doesn't demonstrate this because its scenes only emit. |
+| Camera zoom stays at exactly `1`; upscale via `Scale.FIT` | v4 gates all pixel rounding on `Number.isInteger(zoom)`. A fractional zoom silently disables rounding and reintroduces seams and shimmer. |
+| Standard `TilemapLayer`, not `TilemapGPULayer` | Open issue #7317 — the GPU layer renders lines between tiles. |
+| Assets referenced with leading-slash paths or `setPath('/game')` | **This repo sets `trailingSlash: true`.** The route is `/world/`, so the template's relative paths resolve to `/world/assets/…` and 404 with a blank canvas and no obvious error. |
+| Version the asset path (`public/game/v1/…`) | Next serves `public/` with `Cache-Control: max-age=0` and no fingerprinting. Redrawn tiles would otherwise serve stale to returning visitors. |
+| Animations created once in the Preloader | The AnimationManager is global to the Game; creating them per-scene warns on every map transition. |
+| `setOrigin(0.5, 1)` on every y-sorted sprite | Makes depth sorting, collision authoring and Tiled placement agree on one anchor — the ground contact line. |
+| `body.setSize(w, h)` **before** `setOffset(x, y)` | `setSize` defaults `center` to true and overwrites any offset already set. Player feet box: `setSize(20, 16).setOffset(6, 48)`. |
+
+**Known risk:** open issue #7296 — a tilemap memory leak when a `Game` is destroyed and recreated on the same page, which is exactly what SPA navigation to and from `/world` does. Mitigation is to mount the game once and hide the container rather than unmounting. A portfolio visitor will not cycle the route enough for this to matter in practice, but it should not be discovered late.
+
+**Depth sorting:** hybrid. Tilemap layers get fixed depths (ground 0, decor 1, overhead 10,000); only actors and tall props y-sort, via `setDepth(y)` each frame. Setting depth auto-queues a stable sort that runs once per frame, so ~50 sprites is negligible.
+
+**Mobile d-pad:** built in React over the canvas, not `phaser4-rex-plugins`. Zero bundle cost, styled with the same Apollo tokens as the rest of the site, real `<button>` elements with labels, and `env(safe-area-inset-bottom)` handling for free. The one thing the plugin adds — analog 360° input — is the one thing a tile-walker doesn't want. Input crosses into Phaser through a plain mutable singleton read in `update()`, never React state, which would re-render at 60 fps.
 
 **Single source of truth.** `src/data/resume.tsx` feeds both doors. `dialogue.ts` references it rather than restating facts, so a job title can't say one thing on the résumé and another in the game. This is the main structural defence against the two doors drifting apart.
 
@@ -225,4 +254,4 @@ Mitigations, in order of preference:
 | Shading | Painterly, constrained within Apollo ramps |
 | Progression loop | Deferred to v2 |
 | World scope | One town + three interiors |
-| Engine | Phaser 3, dynamically imported |
+| Engine | Phaser 4.2.1, dynamically imported (corrected from Phaser 3 after doc research) |
