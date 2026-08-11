@@ -89,7 +89,7 @@ Steps 2–4 will be wrapped in a single `npm run art` once the engine work start
 
 Set Tiled to a **32 × 32 grid, orthogonal** orientation.
 
-> **Why the extrusion step exists.** Without a 1 px duplicated border around each tile, the GPU samples neighbouring texels at tile edges and you get thin seams between every tile — visible as a faint grid over the whole map. Extrusion is a build step, not something you draw. Keep your Aseprite sources clean and un-padded; re-run the command whenever a tileset changes.
+> **Why the extrusion step exists.** Without a 1 px duplicated border around each tile, the GPU samples neighbouring texels at tile edges and you get thin seams between every tile — visible as a faint grid over the whole map. Extrusion is a build step, not something you draw. Keep your Resprite sources clean and un-padded; re-run the command whenever a tileset changes.
 
 > **Why the path is versioned (`v1`).** Next.js serves `public/` with `Cache-Control: max-age=0` and no content hashing, so a returning visitor can get a stale tileset after you redraw one. Bumping to `v2/` when you do a significant art pass sidesteps it entirely.
 
