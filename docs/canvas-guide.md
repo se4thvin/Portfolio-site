@@ -6,17 +6,25 @@ Every canvas you will ever create, with the exact **Name**, **Width** and **Heig
 
 ---
 
-## The rules
+## The *Create new artwork* dialog
 
-| Field | Value |
+Four fields are **identical for every canvas**. Set them once and stop thinking about them:
+
+| Dialog field | Value |
 |---|---|
-| **Name** | Exactly as listed below. It is also the export filename — no translation step. |
+| **Colour mode** | `Indexed` |
+| **Palette** | `apollo-day` — import `palette/apollo-day-import.png` once, then pick it from *Saved* |
+| **Background** | Transparent (the checkerboard preview — this is the default) |
+| **Timelapse** | Your call. Worth leaving on — a recording of the world being built is portfolio material in itself. |
+
+Only **Name**, **Width** and **Height** change between canvases. Those are the three columns in every table below.
+
+| Rule | |
+|---|---|
+| **Name** | Exactly as listed. It is also the export filename — nothing gets renamed. |
 | **Width / Height** | Exactly as listed. Validated by `python3 scripts/canvas.py --check`. |
-| **Colour mode** | **Indexed** |
-| **Palette** | `palette/apollo-day-import.png`, left **locked** |
 | **Tile size** | 32 × 32 — every world canvas is a multiple of it |
-| **Background** | Transparent |
-| **Save to** | `art/<group>/<name>.png` — group folder listed per section |
+| **Save to** | `art/<group>/<name>.png` — the group folder is named in each section |
 
 Anything taller than one tile must have its **base row flush with the bottom edge** of the canvas. The engine sorts depth by the bottom edge, so a sprite with padding underneath will render in front of things it should be behind.
 
