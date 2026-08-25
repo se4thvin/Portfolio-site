@@ -126,3 +126,11 @@ dump.rdb
 .augment/rules/byterover-rules.md
 # Superpowers brainstorming companion
 .superpowers/
+
+# Generated game assets — rebuild with: python3 scripts/build-art.py
+public/game/v1/
+
+# Next.js build output
+.next/
+tsconfig.tsbuildinfo
+.DS_Store
