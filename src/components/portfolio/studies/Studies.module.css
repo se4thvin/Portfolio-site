@@ -1,0 +1,108 @@
+.study {
+  --study-surface: #e4e9e1;
+  --study-label: #35483f;
+  --study-secondary: #5b6c62;
+  --study-border: rgb(67 88 76 / 18%);
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  min-width: 0;
+  background: var(--study-surface);
+  color: var(--study-label);
+  container-type: inline-size;
+}
+
+.systems, .signal {
+  --study-surface: #e2e8eb;
+  --study-label: #354851;
+  --study-secondary: #576b77;
+}
+
+.gesture { --study-surface: #e5e9df; }
+.header { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 0 24px; }
+.header > p { display: flex; align-items: baseline; gap: 14px; min-width: 0; font-size: .6875rem; line-height: 1.5; letter-spacing: .035em; }
+.header > p > span { flex-shrink: 0; color: var(--study-secondary); font-variant-numeric: tabular-nums; }
+.actions { display: flex; flex-shrink: 0; }
+.actions button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--study-secondary); cursor: pointer; transition: background-color 120ms, color 120ms; }
+.actions button:hover:not(:disabled) { background: rgb(255 255 255 / 45%); color: var(--ink); }
+.actions button:active:not(:disabled) { background: rgb(255 255 255 / 75%); }
+.actions button:disabled { opacity: .4; cursor: default; }
+.actions svg { width: 17px; height: 17px; }
+.study button:focus-visible, .stage:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
+
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.7;
+  min-height: 240px;
+  max-height: 440px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  background: radial-gradient(ellipse 31% 8% at 50% 84%, rgb(40 62 70 / 9%), transparent);
+}
+
+.stage[data-dragging="true"] { cursor: grabbing; }
+.signal .stage { cursor: crosshair; }
+.poster, .canvas { position: absolute; inset: 0; pointer-events: none; }
+.poster svg, .canvas canvas { display: block; width: 100%; height: 100%; }
+.canvas { opacity: 0; transition: opacity 180ms; }
+.canvas[data-ready="true"] { opacity: 1; }
+.hint { position: absolute; right: 24px; bottom: 10px; color: var(--study-secondary); font-size: .6875rem; line-height: 1.5; opacity: .8; }
+.controls { position: relative; padding: 16px 24px 0; }
+.segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 100%; margin: 0; padding: 3px; border: 1px solid var(--study-border); border-radius: 7px; }
+.segmented label { position: relative; display: flex; cursor: pointer; }
+.segmented input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.segmented span { display: grid; place-items: center; width: 100%; min-width: 80px; min-height: 44px; padding: 8px 16px; border-radius: 4px; color: var(--study-secondary); font-size: .75rem; line-height: 1.3; text-align: center; transition: background-color 120ms, color 120ms; }
+.segmented input:checked + span { color: #2442dc; background: #f2f4ee; box-shadow: 0 1px 3px rgb(35 50 48 / 7%); font-weight: 500; }
+.segmented input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: -2px; }
+.segmented label:hover span { background: rgb(255 255 255 / 40%); }
+.segmented label:active span { background: rgb(255 255 255 / 75%); }
+.segmented:disabled label { cursor: default; }
+.segmented:disabled { opacity: .65; }
+.scrubber { display: flex; align-items: center; gap: 14px; min-height: 52px; }
+.scrubber label, .scrubber output { flex-shrink: 0; font-size: .75rem; line-height: 1.5; }
+.scrubber output { min-width: 4ch; color: var(--study-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+.scrubber input { min-width: 0; width: 100%; height: 44px; margin: 0; cursor: ew-resize; accent-color: var(--blue); }
+.scrubber input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 3px; }
+.caption { display: flex; flex-direction: column; gap: 6px; min-height: 90px; padding: 18px 24px 24px; font-size: .75rem; line-height: 1.55; }
+.note { color: var(--study-secondary); font-size: .6875rem; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+@container (max-width: 440px) {
+  .header { padding: 10px 8px 0 16px; }
+  .header > p { gap: 8px; }
+  .header > p > span { display: none; }
+  .stage { min-height: 250px; aspect-ratio: 1.3; }
+  .controls { padding: 12px 16px 0; }
+  .segmented { display: grid; width: 100%; }
+  .segmented span { min-width: 0; padding-inline: 9px; }
+  .hint { right: 16px; bottom: 7px; }
+  .caption { padding: 16px; }
+  .scrubber { gap: 10px; }
+}
+
+@container (max-width: 18rem) {
+  .header { flex-wrap: wrap; }
+  .header > p { flex-basis: 100%; }
+  .actions { margin-left: auto; }
+  .segmented { grid-auto-flow: row; }
+  .scrubber { flex-wrap: wrap; }
+  .scrubber input { order: 3; flex-basis: 100%; }
+  .scrubber output { margin-left: auto; }
+}
+
+@media (hover: none) {
+  .hint { display: none; }
+  .stage { cursor: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas, .actions button, .segmented span { transition: none; }
+}
+
+@media (prefers-contrast: more) {
+  .study { --study-label: #16251e; --study-secondary: #293c32; --study-border: #607266; }
+  .hint { opacity: 1; }
+}

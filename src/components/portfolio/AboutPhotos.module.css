@@ -1,0 +1,68 @@
+.collage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: .86;
+  margin: 40px auto 0;
+}
+
+.card {
+  position: absolute;
+  display: block;
+  padding: 8px 8px 25px;
+  border: 1px solid #d0d6cd;
+  border-radius: 3px;
+  background: #fcfdf8;
+  box-shadow: 0 2px 4px rgb(35 42 38 / 12%), 0 10px 20px rgb(35 42 38 / 6%);
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card[data-dragging="true"] {
+  cursor: grabbing;
+  box-shadow: 0 4px 7px rgb(35 42 38 / 12%), 0 18px 30px rgb(35 42 38 / 10%);
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 5px;
+}
+
+.print {
+  position: relative;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  place-items: center;
+  background: #e5e9e0;
+}
+
+.card:nth-child(3) .print { background: #e0e5e7; }
+.card:nth-child(4) .print { background: #e9e5dd; }
+.image { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.emptyFrame { width: 30px; height: 30px; stroke: #a6afa2; stroke-width: 1; }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 767px) {
+  .collage { max-width: 380px; margin-top: 24px; }
+  .card { padding: 6px 6px 20px; }
+}
