@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 
 import { DATA } from "@/data/resume";
 import { AboutPhotos } from "./AboutPhotos";
@@ -189,7 +188,6 @@ export function PortfolioContent() {
           <div>
             <a href={DATA.contact.social.LinkedIn.url} target="_blank" rel="noopener noreferrer">LinkedIn <OutwardArrow /></a>
             <a href={DATA.contact.social.GitHub.url} target="_blank" rel="noopener noreferrer">GitHub <OutwardArrow /></a>
-            <Link href="/blog/">Writing <OutwardArrow /></Link>
           </div>
         </div>
       </section>

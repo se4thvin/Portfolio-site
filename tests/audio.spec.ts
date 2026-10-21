@@ -186,18 +186,6 @@ test("cancelling a pending audio request cannot start playback later", async ({ 
   await expect(page.getByRole("button", { name: "Turn on ambient sound" })).toHaveAttribute("aria-pressed", "false");
 });
 
-test("leaving the homepage releases the audio context", async ({ page }) => {
-  await prepareAudio(page);
-  await page.route((url) => decodeURIComponent(url.pathname) === AUDIO_PATH, (route) =>
-    route.fulfill({ status: 200, contentType: "audio/wav", body: silentAudio() })
-  );
-  await page.goto("/");
-  await expect(page.getByRole("button", { name: "Mute ambient sound" })).toContainText("Sound on");
-  await page.getByRole("link", { name: "Writing" }).click();
-  await expect(page).toHaveURL(/\/blog\/$/);
-  await expect.poll(() => page.evaluate(() => (window as unknown as AudioState).__ambientContext.state)).toBe("closed");
-});
-
 test("an explicit mute is remembered on reload and later interactions do not undo it", async ({ page }) => {
   await prepareAudio(page);
   let requests = 0;

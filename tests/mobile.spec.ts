@@ -102,7 +102,7 @@ test("the fixed sound control never covers the footer navigation", async ({ page
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
 });
 
-test("phone navigation, native role details, and the writing page remain usable", async ({ page }) => {
+test("phone navigation and native role details remain usable", async ({ page }) => {
   await openPortfolio(page);
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /^Work/ }).tap();
   await expect(page).toHaveURL(/#projects$/);
@@ -114,9 +114,6 @@ test("phone navigation, native role details, and the writing page remain usable"
   await details.locator("summary").tap();
   await expect(details).not.toHaveAttribute("open");
   await expect(page.locator("#contact a[href^='mailto:']")).toHaveCount(2);
-  await page.getByRole("link", { name: "Writing", exact: true }).tap();
-  await expect(page).toHaveURL(/\/blog\/$/);
-  await expect(page.getByRole("heading", { name: "blog", exact: true })).toBeVisible();
   await expectNoOverflow(page, 390);
 });
 

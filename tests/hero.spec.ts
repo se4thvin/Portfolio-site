@@ -552,11 +552,12 @@ test("the page remains usable without JavaScript", async ({ browser }) => {
   }
 });
 
-test("the blog retains its reading-width layout", async ({ page }) => {
-  const response = await page.goto("/blog/");
-  expect(response?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "blog", exact: true })).toBeVisible();
-  await expect(page.getByTestId("sculpture-stage")).toHaveCount(0);
+test("the retired blog routes redirect to the portfolio", async ({ page }) => {
+  for (const route of ["/blog/", "/blog/hello-world/"]) {
+    await page.goto(route);
+    await expect(page).toHaveURL("http://127.0.0.1:3100/");
+    await expect(page.getByRole("heading", { level: 1, name: HERO_NAME })).toBeVisible();
+  }
 });
 
 test("the full portfolio exposes experience, projects and working contact links", async ({ page }) => {

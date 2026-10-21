@@ -3,14 +3,11 @@ import { expect, test } from "@playwright/test";
 test.use({ javaScriptEnabled: false });
 
 test("the branded SVG, multi-size ICO, and touch icon are delivered without JavaScript", async ({ page, request }) => {
-  let headerPath: string | null = null;
-  for (const route of ["/", "/blog/"]) {
-    await page.goto(route);
-    if (route === "/") headerPath = await page.getByRole("link", { name: "Sethvin Nanayakkara — home" }).locator("svg path").getAttribute("d");
-    await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute("href", /^\/icon\.svg\?/);
-    await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute("sizes", "any");
-    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("sizes", "180x180");
-  }
+  await page.goto("/");
+  const headerPath = await page.getByRole("link", { name: "Sethvin Nanayakkara — home" }).locator("svg path").getAttribute("d");
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute("href", /^\/icon\.svg\?/);
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute("sizes", "any");
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("sizes", "180x180");
 
   const svgUrl = await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute("href");
   const svg = await request.get(svgUrl!);
@@ -82,7 +79,7 @@ test("the header monogram decodes at tab sizes on light and dark backgrounds", a
   await expect(page.locator("section")).toHaveCount(2);
   await expect(page.locator("img")).toHaveCount(10);
   await expect.poll(() => page.locator("img").evaluateAll((images) =>
-    images.every((image) => image.complete && image.naturalWidth > 0)
+    (images as HTMLImageElement[]).every((image) => image.complete && image.naturalWidth > 0)
   )).toBe(true);
   await page.screenshot({ path: test.info().outputPath("monogram-icon-light-dark.png") });
 });

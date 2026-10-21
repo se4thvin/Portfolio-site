@@ -1,5 +1,4 @@
 import { Icons } from "@/components/icons";
-import { HomeIcon, NotebookIcon } from "lucide-react";
 
 export const DATA = {
   name: "Sethvin Nanayakkara",
@@ -37,10 +36,6 @@ export const DATA = {
     "Data Analysis",
     "Distributed Systems",
     "CI/CD",
-  ],
-  navbar: [
-    { href: "/", icon: HomeIcon, label: "Home" },
-    { href: "/blog", icon: NotebookIcon, label: "Blog" },
   ],
   contact: {
     email: "nanasethvin@yahoo.com",
