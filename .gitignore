@@ -134,3 +134,7 @@ public/game/v1/
 .next/
 tsconfig.tsbuildinfo
 .DS_Store
+
+# Browser verification output
+test-results/
+playwright-report/
