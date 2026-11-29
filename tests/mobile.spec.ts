@@ -13,9 +13,8 @@ const sizes = [
 ] as const;
 
 async function openPortfolio(page: Page, hash = "") {
-  await page.addInitScript(() => localStorage.setItem("portfolio-sound", "off"));
   await page.goto(`/${hash}`);
-  await expect(page.locator("[data-audio-toggle]")).toBeEnabled();
+  await expect(page.locator("#home")).toHaveAttribute("data-intro", "done", { timeout: 20_000 });
 }
 
 async function expectNoOverflow(page: Page, width: number) {
@@ -59,11 +58,11 @@ test("200 percent text does not force a narrow phone to zoom out", async ({ page
   await expect(page.locator("#projects article").first().locator("p").filter({ hasText: "As a Founding Engineer" })).toHaveCSS("font-size", "30px");
 });
 
-test("touch navigation has usable targets and artwork preserves pinch zoom", async ({ page }) => {
+test("touch navigation and the plate keys have usable targets and artwork preserves pinch zoom", async ({ page }) => {
   await openPortfolio(page);
   for (const width of [320, 390, 844, 1024]) {
     await page.setViewportSize({ width, height: 844 });
-    const smallTargets = await page.locator("main a, main summary, [data-audio-toggle]").evaluateAll((elements) =>
+    const smallTargets = await page.locator("main a, main summary, [data-plate-keys] button").evaluateAll((elements) =>
       elements.flatMap((element) => {
         const bounds = element.getBoundingClientRect();
         if (!bounds.width || !bounds.height || getComputedStyle(element).visibility === "hidden") return [];
@@ -74,13 +73,13 @@ test("touch navigation has usable targets and artwork preserves pinch zoom", asy
     );
     expect(smallTargets, `${width}px touch targets`).toEqual([]);
   }
-  await expect(page.getByTestId("sculpture-stage")).toHaveCSS("touch-action", "pan-y pinch-zoom");
+  await expect(page.locator("#home")).toHaveCSS("touch-action", "auto");
   await expect(page.locator("[data-photo=portrait]")).toHaveCSS("touch-action", "pan-y pinch-zoom");
   const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
   expect(viewport).not.toMatch(/user-scalable=no|maximum-scale=1(?:,|$)/);
 });
 
-test("the fixed sound control never covers the footer navigation", async ({ page }) => {
+test("nothing covers the footer navigation", async ({ page }) => {
   await openPortfolio(page);
   const back = page.getByRole("link", { name: "Back to the beginning" });
   for (const [width, height] of sizes) {
@@ -94,9 +93,6 @@ test("the fixed sound control never covers the footer navigation", async ({ page
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await page.locator("[data-audio-toggle]").tap();
-  await expect(page.locator("[data-audio-toggle]")).toHaveText("Sound on");
-  await page.screenshot({ path: test.info().outputPath("mobile-footer-with-sound.png") });
   await back.tap();
   await expect(page).toHaveURL(/#home$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
@@ -133,7 +129,8 @@ test("phone photo taps work and reduced motion keeps them still", async ({ page 
   await frame.press("ArrowRight");
   await expect(frame).toHaveAttribute("data-raised", "true");
   await expect(frame).toHaveCSS("transform", initial);
-  await expect(page.locator("#home canvas")).toHaveCount(0);
+  await expect(page.getByTestId("name-intro")).toHaveCount(0);
+  await expect(page.getByTestId("plate-stage")).not.toHaveAttribute("data-state", "off");
 });
 
 test("the touch calendar has legible targets and scrolls inside its own frame", async ({ page }) => {
@@ -159,13 +156,13 @@ test("the touch calendar has legible targets and scrolls inside its own frame", 
   await expectNoOverflow(page, 390);
 });
 
-test("native touch gestures scroll over artwork, swipe the calendar, and pinch the ribbon", async ({ page, browserName }) => {
+test("native touch gestures scroll over the plate and artwork, swipe the calendar, and pinch the hero", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Native gesture injection uses the Chromium device protocol.");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openPortfolio(page);
   const session = await page.context().newCDPSession(page);
   try {
-    for (const selector of ["[data-testid=sculpture-stage]", "[data-photo=portrait]"]) {
+    for (const selector of ["#home h1", "[data-photo=portrait]"]) {
       const element = page.locator(selector);
       await element.scrollIntoViewIfNeeded();
       const bounds = (await element.boundingBox())!;
@@ -195,7 +192,7 @@ test("native touch gestures scroll over artwork, swipe the calendar, and pinch t
     await expect.poll(() => calendarScroller.evaluate((element) => element.scrollLeft)).toBeLessThan(offset - 30);
     await expectNoOverflow(page, 390);
     await page.evaluate(() => scrollTo(0, 0));
-    const ribbon = (await page.getByTestId("sculpture-stage").boundingBox())!;
+    const ribbon = (await page.locator("#home h1").boundingBox())!;
     await session.send("Input.synthesizePinchGesture", {
       x: ribbon.x + ribbon.width / 2,
       y: ribbon.y + ribbon.height / 2,
@@ -209,19 +206,23 @@ test("native touch gestures scroll over artwork, swipe the calendar, and pinch t
   }
 });
 
-test("the live ribbon survives portrait-to-landscape rotation", async ({ page }) => {
+test("the live plate survives portrait-to-landscape rotation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openPortfolio(page);
-  await expect(page.getByTestId("sculpture-stage")).toHaveAttribute("data-state", "live");
+  await expect(page.getByTestId("plate-stage")).toHaveAttribute("data-state", "live");
   await page.setViewportSize({ width: 844, height: 390 });
   await expectNoOverflow(page, 844);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByTestId("sculpture-stage")).toHaveAttribute("data-state", "live");
-  await expect(page.locator("#home canvas")).toHaveCount(1);
-  await page.screenshot({ path: test.info().outputPath("mobile-live-ribbon.png") });
+  await expect(page.getByTestId("plate-stage")).toHaveAttribute("data-state", "live");
+  await expect(page.getByTestId("plate-stage").locator("canvas")).toHaveCount(1);
+  // The type lets taps through to the plate, which plays the next note.
+  const name = (await page.locator("#home h1").boundingBox())!;
+  await page.touchscreen.tap(name.x + name.width / 2, name.y + name.height / 2);
+  await expect(page.getByTestId("plate-keys")).toHaveAttribute("data-note", "1");
+  await page.screenshot({ path: test.info().outputPath("mobile-live-plate.png") });
 });
 
-test("a phone without WebGL still has the ribbon poster and working navigation", async ({ page }) => {
+test("a phone without WebGL still shows the name and working navigation", async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
@@ -230,8 +231,8 @@ test("a phone without WebGL still has the ribbon poster and working navigation",
   });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openPortfolio(page);
-  await expect(page.getByTestId("sculpture-stage")).toHaveAttribute("data-failed", "true");
-  await expect(page.getByTestId("sculpture-poster")).toHaveCSS("opacity", "1");
+  await expect(page.getByTestId("plate-stage")).toHaveAttribute("data-state", "failed");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("opacity", "1");
   await page.getByRole("link", { name: "View my work" }).tap();
   await expect(page).toHaveURL(/#projects$/);
 });
@@ -245,8 +246,7 @@ test("mobile content and native links work without JavaScript", async ({ browser
     await page.goto("http://127.0.0.1:3100/");
     await expect(page.locator("[data-project-media]")).toHaveCount(4);
     await expect(page.locator("[data-photo]")).toHaveCount(4);
-    await expect(page.locator("[data-audio-toggle]")).toBeDisabled();
-    await expect(page.locator("#home canvas")).toHaveCount(0);
+    await expect(page.getByTestId("plate-keys")).toBeHidden();
     await page.getByRole("link", { name: "View my work" }).tap();
     await expect(page).toHaveURL(/#projects$/);
     const details = page.locator("#work details").first();
@@ -256,29 +256,4 @@ test("mobile content and native links work without JavaScript", async ({ browser
   } finally {
     await context.close();
   }
-});
-
-test("phone audio and the mute hint fit enlarged text and respect a saved mute", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("[data-audio-toggle]")).toBeEnabled();
-  await page.getByRole("link", { name: "View my work" }).tap();
-  await expect(page.locator("[data-audio-toggle]")).toHaveText("Sound on");
-  await expect(page.locator("#ambient-mute-hint")).toBeVisible();
-  await page.setViewportSize({ width: 320, height: 568 });
-  await page.addStyleTag({ content: ":root { font-size: 200%; }" });
-  for (const selector of ["[data-audio-toggle]", "#ambient-mute-hint"]) {
-    const bounds = (await page.locator(selector).boundingBox())!;
-    expect(bounds.x).toBeGreaterThanOrEqual(0);
-    expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
-    expect(bounds.y).toBeGreaterThanOrEqual(0);
-    expect(bounds.y + bounds.height).toBeLessThanOrEqual(568);
-  }
-  await page.screenshot({ path: test.info().outputPath("mobile-audio-enlarged-text.png") });
-  await page.locator("[data-audio-toggle]").tap();
-  await expect(page.locator("#home audio")).toHaveJSProperty("paused", true);
-  await expect(page.locator("#ambient-mute-hint")).toHaveCount(0);
-  await page.reload();
-  await expect(page.locator("[data-audio-toggle]")).toBeEnabled();
-  await expect(page.locator("[data-audio-toggle]")).toHaveText("Sound off");
-  await expect(page.locator("#home audio")).toHaveJSProperty("paused", true);
 });

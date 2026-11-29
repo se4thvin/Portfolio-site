@@ -9,8 +9,8 @@ test("work comes first, the demo controls are gone, and About has no portrait an
   await expect(page.locator("[data-study], #projects canvas, #projects input[type=range], #projects [role=radiogroup]")).toHaveCount(0);
   await expect(page.locator("main").getByRole("button", { name: /pause|reset|rotate|enable sculpture/i })).toHaveCount(0);
   await expect(page.getByText(/Drag to rotate|Interactive 3D artwork|Motion on|Motion off|My expertise includes agentic/)).toHaveCount(0);
-  await expect(page.locator("#home button")).toHaveCount(1);
-  await expect(page.locator("[data-audio-toggle]")).toBeEnabled();
+  await expect(page.locator("#home button")).toHaveCount(10);
+  await expect(page.getByTestId("plate-keys").getByRole("button")).toHaveCount(10);
   const photos = page.getByTestId("about-photos");
   await expect(photos.locator("[data-photo]")).toHaveCount(4);
   await expect(photos.locator("img")).toHaveCount(1);
@@ -66,6 +66,8 @@ test("photo cards lift, rotate by keyboard, and spring home after a bounded mous
 
 test("existing links have small tactile feedback without losing normal navigation", async ({ page }) => {
   await page.goto("/");
+  // A single mouse move is only seen once the page has hydrated; the intro starting proves it has.
+  await expect(page.locator("#home")).not.toHaveAttribute("data-intro", "pending");
   const link = page.getByRole("link", { name: "View my work" });
   const bounds = (await link.boundingBox())!;
   await page.mouse.move(bounds.x + bounds.width * 0.8, bounds.y + bounds.height * 0.75);
@@ -97,7 +99,8 @@ test("reduced motion keeps cards still but lets them be brought to the front", a
   await card.press("ArrowRight");
   await expect(card).toHaveAttribute("data-raised", "true");
   await expect(card).toHaveCSS("transform", initial);
-  await expect(page.locator("#home canvas")).toHaveCount(0);
+  await expect(page.getByTestId("name-intro")).toHaveCount(0);
+  await expect(page.getByTestId("plate-stage")).not.toHaveAttribute("data-state", "off");
 });
 
 test("supporting type and the collage fit compact widths and enlarged text", async ({ page }) => {

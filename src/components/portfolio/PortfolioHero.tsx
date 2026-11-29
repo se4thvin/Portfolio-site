@@ -1,47 +1,17 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import {
-  Component,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
-import { AmbientAudio } from "./AmbientAudio";
+import { useEffect, useRef, useState } from "react";
 import { TactileLink } from "./TactileLink";
 import { useMediaQuery } from "./useMediaQuery";
-
-import { SculpturePoster } from "./SculpturePoster";
-import { DEFAULT_ORIENTATION, rotateOrientation, type Orientation } from "./scene/orientation";
+import { createNameIntro } from "./plate/nameIntro";
+import { createPlate, NOTES, type PlateHandle } from "./plate/plateEngine";
 import styles from "./PortfolioHero.module.css";
 
-const SculptureCanvas = dynamic(() => import("./scene/SculptureCanvas"), {
-  ssr: false,
-  loading: () => null,
-});
+type IntroState = "pending" | "running" | "done";
 
-
-class SceneBoundary extends Component<
-  { children: ReactNode; onError: () => void },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch() {
-    this.props.onError();
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
+/* The server renders the name hidden while the intro waits to start. CSS reveals it on its own at this
+   point (see .hero[data-intro="pending"]), so the intro never starts after the name has appeared. */
+const INTRO_DEADLINE_MS = 3200;
 
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return (
@@ -62,60 +32,103 @@ export function PortfolioHero({
   name: string;
   contactHref: string;
 }) {
-  const [mounted, setMounted] = useState(false);
-  const [rotation, setRotation] = useState<Orientation>(DEFAULT_ORIENTATION);
-  const currentRotation = useRef<Orientation>(DEFAULT_ORIENTATION);
-  const [motionOverride, setMotionOverride] = useState<boolean | null>(null);
-  const [sceneReady, setSceneReady] = useState(false);
-  const [sceneFailed, setSceneFailed] = useState(false);
-  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)", true);
+  const heroRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
+  const plateRef = useRef<PlateHandle | null>(null);
+  const [plateState, setPlateState] = useState<"off" | "live" | "failed">("off");
+  const [intro, setIntro] = useState<IntroState>("pending");
+  const [note, setNote] = useState(-1);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)", false);
   const smallDevice = useMediaQuery("(max-width: 767px), (pointer: coarse)", true);
-  const motion = !reducedMotion && (motionOverride ?? true);
-  const showCanvas = mounted && !reducedMotion && !sceneFailed;
-  const handleSceneRotation = useCallback((next: Orientation) => {
-    currentRotation.current = next;
-  }, []);
-  const handleReady = useCallback(() => setSceneReady(true), []);
-  const handleError = useCallback(() => {
-    setRotation([...currentRotation.current]);
-    setSceneFailed(true);
-    setSceneReady(false);
-  }, []);
+  const motion = !reducedMotion;
+  const motionRef = useRef(motion);
+  motionRef.current = motion;
 
-  function changeRotation(next: Orientation) {
-    currentRotation.current = next;
-    setRotation(next);
-  }
-
-  useEffect(() => setMounted(true), []);
+  /* The plate: a Chladni figure in sand glyphs, struck by the keys 1-8, clicks and taps. */
   useEffect(() => {
-    if (reducedMotion) {
-      setSceneReady(false);
-      setRotation([...currentRotation.current]);
+    const hero = heroRef.current, stage = stageRef.current, headline = headlineRef.current;
+    if (!hero || !stage || !headline) return;
+    // Canvases are made here rather than rendered, so the page without JavaScript carries none.
+    const canvas = stage.appendChild(document.createElement("canvas"));
+    let plate: PlateHandle | null = null;
+    try {
+      plate = createPlate({
+        hero, stage, canvas, headline, smallDevice, motion: motionRef.current,
+        onNote: setNote,
+        onReady: () => setPlateState("live"),
+        onError: () => { setPlateState("failed"); plateRef.current = null; },
+      });
+    } catch (error) {
+      console.error(error);
     }
-  }, [reducedMotion]);
-  function handleRotationKey(event: KeyboardEvent<HTMLDivElement>) {
-    const directions: Record<string, [number, number]> = {
-      ArrowLeft: [-1, 0],
-      ArrowRight: [1, 0],
-      ArrowUp: [0, -1],
-      ArrowDown: [0, 1],
-    };
-    if (event.key === " ") {
-      event.preventDefault();
-      if (!reducedMotion && !sceneFailed) setMotionOverride(!motion);
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      changeRotation([...DEFAULT_ORIENTATION]);
-    } else if (directions[event.key]) {
-      event.preventDefault();
-      const [x, y] = directions[event.key];
-      changeRotation(rotateOrientation(currentRotation.current, x * Math.PI / 8, y * Math.PI / 8));
+    if (!plate) { setPlateState("failed"); canvas.remove(); return; }
+    plateRef.current = plate;
+    return () => { plate?.destroy(); plateRef.current = null; canvas.remove(); };
+  }, [smallDevice]);
+
+  useEffect(() => { plateRef.current?.setMotion(motion); }, [motion]);
+
+  /* The name intro runs once per page load: the type is written by a stream of dots from the left. */
+  useEffect(() => {
+    const hero = heroRef.current, headline = headlineRef.current;
+    if (!hero || !headline) return;
+    // Skip it when motion is reduced, or when the page took so long to start that the name is already showing.
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!motionRef.current || reduce || performance.now() > INTRO_DEADLINE_MS) { setIntro("done"); return; }
+    let cancelled = false;
+    let handle: ReturnType<typeof createNameIntro> = null;
+    const canvas = document.createElement("canvas");
+    canvas.className = styles.introCanvas;
+    canvas.dataset.testid = "name-intro";
+    canvas.setAttribute("aria-hidden", "true");
+    hero.appendChild(canvas);
+    const removeCanvas = () => canvas.remove();
+    const settle = () => { if (!cancelled) plateRef.current?.strike(0, { sound: false, force: 4 }); };
+    try {
+      handle = createNameIntro({ hero, headline, canvas, onFinish: () => { removeCanvas(); if (!cancelled) setIntro("done"); settle(); } });
+    } catch (error) {
+      console.error(error);
     }
-  }
+    if (!handle) { removeCanvas(); setIntro("done"); return; }
+    const intro = handle;
+    const fonts = document.fonts?.ready ?? Promise.resolve();
+    let started = false;
+    const timer = window.setTimeout(() => { if (!cancelled && !started) { cancelled = true; setIntro("done"); intro.destroy(); removeCanvas(); } }, 1800);
+    void fonts.then(() => window.setTimeout(() => {
+      if (cancelled || performance.now() > INTRO_DEADLINE_MS) { if (!cancelled) { setIntro("done"); removeCanvas(); } return; }
+      started = true;
+      window.clearTimeout(timer);
+      setIntro("running");
+      intro.play();
+    }, 250));
+    return () => { cancelled = true; window.clearTimeout(timer); intro.destroy(); removeCanvas(); };
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion && intro !== "done") setIntro("done");
+  }, [reducedMotion, intro]);
+
+  const play = (index: number) => plateRef.current?.strike(index);
+  const live = plateState === "live";
 
   return (
-    <section className={styles.hero} id="home" aria-labelledby="hero-heading">
+    <section
+      ref={heroRef}
+      className={styles.hero}
+      id="home"
+      aria-labelledby="hero-heading"
+      data-intro={intro}
+    >
+      <div
+        ref={stageRef}
+        className={styles.plate}
+        data-testid="plate-stage"
+        data-state={plateState}
+        aria-hidden="true"
+      >
+      </div>
+
       <header className={styles.header}>
         <a href="#home" className={styles.brand} aria-label={`${name} — home`}>
           <svg className={styles.monogram} viewBox="0 0 36 42" fill="none" aria-hidden="true">
@@ -134,52 +147,10 @@ export function PortfolioHero({
       </header>
 
       <div className={styles.composition}>
-        <h1 id="hero-heading" className={styles.headline}>
+        <h1 id="hero-heading" ref={headlineRef} className={styles.headline}>
           <span>{name}</span>
-          <span>Full Stack / Product / ML</span>
+          <span>ML / Product / Full Stack</span>
         </h1>
-
-        <div
-          className={styles.sculpture}
-          data-testid="sculpture-stage"
-          data-state={showCanvas && sceneReady ? "live" : "poster"}
-          data-failed={sceneFailed}
-          data-motion={showCanvas && motion ? "running" : "stopped"}
-          role="group"
-          aria-label="Interactive ribbon"
-          aria-describedby="ribbon-instructions"
-          tabIndex={mounted ? 0 : -1}
-          onKeyDown={handleRotationKey}
-        >
-          <div
-            className={styles.poster}
-            style={{ opacity: showCanvas && sceneReady ? 0 : 1 }}
-            data-testid="sculpture-poster"
-          >
-            <SculpturePoster
-              rotation={showCanvas && sceneReady ? DEFAULT_ORIENTATION : rotation}
-            />
-          </div>
-          {showCanvas && (
-            <div className={styles.canvas} style={{ opacity: sceneReady ? 1 : 0 }}>
-              <SceneBoundary onError={handleError}>
-                <SculptureCanvas
-                  shape={0.5}
-                  motion={motion}
-                  quality={smallDevice ? "low" : "high"}
-                  rotation={rotation}
-                  onRotationChange={handleSceneRotation}
-                  onReady={handleReady}
-                  onError={handleError}
-                />
-              </SceneBoundary>
-            </div>
-          )}
-        </div>
-
-        <p id="ribbon-instructions" className={styles.srOnly}>
-          Arrow keys change the view. Home restores the original angle. Space stops or starts movement.
-        </p>
       </div>
 
       <div className={styles.lower}>
@@ -202,8 +173,30 @@ export function PortfolioHero({
           </svg>
           <span>{name} / Portfolio</span>
         </div>
-        <div className={styles.footerRight}>
-          <AmbientAudio />
+        <div
+          className={styles.keys}
+          role="group"
+          aria-label="Play the plate: keys 1 to 8 play a do to do scale"
+          data-plate-keys
+          data-testid="plate-keys"
+          data-note={note}
+          hidden={!live}
+        >
+          {NOTES.map((n, index) => (
+            <button
+              key={n.name}
+              type="button"
+              className={styles.key}
+              aria-label={`Play ${n.solfege} (${n.name})`}
+              aria-pressed={note === index}
+              title={`${n.solfege} · ${n.name}`}
+              onClick={() => play(index)}
+            >
+              {index + 1}
+            </button>
+          ))}
+          <button type="button" className={styles.scale} aria-label="Play the scale up" onClick={() => plateRef.current?.runScale(1)}>▲</button>
+          <button type="button" className={styles.scale} aria-label="Play the scale down" onClick={() => plateRef.current?.runScale(-1)}>▼</button>
         </div>
       </footer>
     </section>

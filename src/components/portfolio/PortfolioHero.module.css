@@ -27,8 +27,7 @@
 }
 
 .hero a:focus-visible,
-.hero button:focus-visible,
-.sculpture:focus-visible {
+.hero button:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 7px;
   border-radius: 1px;
@@ -105,6 +104,7 @@
 
 .composition {
   position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   flex: 1 0 auto;
@@ -139,39 +139,51 @@
   letter-spacing: -0.045em;
 }
 
-.sculpture {
+/* The plate fills the whole hero, behind the type. */
+.plate {
   position: absolute;
-  z-index: 3;
-  top: 50%;
-  right: 4.3%;
-  width: 46%;
-  aspect-ratio: 10 / 7.4;
-  transform: translateY(-50%);
-  isolation: isolate;
-  touch-action: pan-y pinch-zoom;
-}
-
-.poster,
-.canvas {
-  position: absolute;
+  z-index: 1;
   inset: 0;
-  transition: opacity 700ms ease;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 900ms ease;
 }
 
-.poster {
+.plate[data-state="live"] {
+  opacity: 1;
+}
+
+.plate canvas {
+  position: absolute;
+  display: block;
+}
+
+.introCanvas {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
   pointer-events: none;
 }
 
-.canvas {
-  overflow: hidden;
+/* Until the intro starts, the name waits hidden. Without JavaScript it simply appears after a moment. */
+.hero[data-intro="pending"] .headline {
+  opacity: 0;
+  animation: revealName 0s linear 3.2s forwards;
 }
 
-.canvas canvas {
-  display: block;
-  max-width: 100%;
+/* While the intro runs, the type hardens behind the front of landed dots. */
+.hero[data-intro="running"] .headline {
+  -webkit-mask-image: linear-gradient(90deg, #000 var(--intro-a, -99px), transparent var(--intro-b, -60px));
+  mask-image: linear-gradient(90deg, #000 var(--intro-a, -99px), transparent var(--intro-b, -60px));
 }
 
-
+@keyframes revealName {
+  to {
+    opacity: 1;
+  }
+}
 
 .lower {
   position: relative;
@@ -181,6 +193,12 @@
   align-items: end;
   gap: 6vw;
   padding: 0 4.3vw 32px;
+}
+
+/* A soft paper halo keeps the small type readable where sand runs behind it. */
+.intro,
+.explore > span:first-child {
+  text-shadow: 0 0 4px var(--paper), 0 0 10px var(--paper), 0 0 18px var(--paper);
 }
 
 .intro {
@@ -234,15 +252,59 @@
   min-height: 47px;
   padding: 6px 4.3vw;
   border-top: 1px solid var(--rule);
+  background: var(--paper);
   font-size: 9px;
   letter-spacing: -0.01em;
 }
 
 .chapter,
-.footerRight {
+.keys {
   display: flex;
   align-items: center;
   gap: 20px;
+}
+
+.keys {
+  gap: 4px;
+}
+
+.keys[hidden] {
+  display: none;
+}
+
+.key,
+.scale {
+  display: grid;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.scale {
+  margin-left: 4px;
+  font-size: 8px;
+}
+
+.key:hover,
+.scale:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.key[aria-pressed="true"] {
+  color: var(--paper);
+  border-color: var(--blue);
+  background: var(--blue);
 }
 
 .chapter svg {
@@ -283,10 +345,6 @@
 
   .headline {
     font-size: 9.8vw;
-  }
-
-  .sculpture {
-    width: 50%;
   }
 
   .lower {
@@ -356,10 +414,6 @@
     font-size: 5vw;
   }
 
-  .sculpture {
-    width: 64%;
-  }
-
 
   .lower {
     grid-template-columns: 1fr;
@@ -401,8 +455,9 @@
     display: none;
   }
 
-  .footerRight {
-    gap: 12px;
+  /* On a phone, tapping the plate plays the next note; the footer keeps only the scale buttons. */
+  .key {
+    display: none;
   }
 
 }
@@ -431,7 +486,9 @@
 @media (any-pointer: coarse) {
   .brand,
   .nav a,
-  .explore {
+  .explore,
+  .key,
+  .scale {
     min-width: 44px;
     min-height: 44px;
   }
@@ -442,6 +499,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero[data-intro] .headline {
+    opacity: 1;
+  }
+
   .hero *,
   .hero *::before,
   .hero *::after {

@@ -1,4 +1,10 @@
 # Portfolio handoff for Claude / Orca
+
+> **Update: the ribbon has been replaced by the Plate hero.** Everything below about the silver ribbon, `scene/*`, `SculpturePoster` and `AmbientAudio` is history; that code, `public/background-music.mp3` and the `three` dependency are gone.
+>
+> - `src/components/portfolio/plate/plateEngine.ts` + `shaders.ts`: a Chladni plate drawn in sand glyphs across the whole hero (WebGL2, two passes: field then glyph atlas). Keys 1–8 (9 = top do) play a C4→C5 do→do scale, ↑/↓ step it while the footer keys have focus, a click or tap strikes the next note. Sound only ever starts from a click, tap or key; nothing plays on load.
+> - `src/components/portfolio/plate/nameIntro.ts`: the name and "ML / Product / Full Stack" are written by a stream of dots entering from the left; the real type hardens behind a mask front as dots land (`data-intro` on `#home`: pending → running → done). Skipped for reduced motion, without WebGL, or when the page starts after 3.2 s; CSS reveals the name on its own after 3.2 s without JavaScript.
+> - Tests: `tests/hero.spec.ts` covers the intro, the keys, silence on load, pausing off screen, reduced motion, WebGL failure and context loss.
 Updated: 2026-10-05.
 
 ## Start here
