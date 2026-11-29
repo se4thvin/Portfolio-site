@@ -14,7 +14,7 @@ Updated: 2026-10-05.
 - Verified: `npm run build`, `npm run typecheck`, `npm run lint` clean; `npm run test:portfolio` 68/68; `npm run test:mobile` 23 passed, 1 Chromium-only gesture test skipped on WebKit. No physical-device or Firefox testing.
 
 ### Remaining before going live
-- Real image for the Core OS feature placeholder (Series uses public/series-team.jpg; S&P 500 and Solfège use screenshots).
+- All four project cards have images: Series (public/series-team.jpg), Core OS (public/core-os-graphic.png, an original abstract stack diagram with no Apple marks, made 2026-11-29), S&P 500 and Solfège (screenshots).
 - About collage now has five photos (portrait plus four Seth supplied on 2026-11-29, pre-cropped to squares in public/about-*.jpg, EXIF stripped; the robot-arm photo is cropped to hide the monitor).
 - Contact email is `nanasethvin@gmail.com` (confirmed by Seth on 2026-11-29).
 - Mercor ML GPU Engineer role (Aug 2026 to Present) added to Experience on 2026-11-29.

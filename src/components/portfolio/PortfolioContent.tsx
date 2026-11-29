@@ -77,7 +77,7 @@ export function PortfolioContent() {
             <div className={styles.roleNote}><span>{apple.title}</span><span>{apple.start} — {apple.end}</span></div>
             <a href="#work" className={styles.textLink}>Read about the role <OutwardArrow /></a>
           </div>
-          <ProjectMedia name="Core OS" />
+          <ProjectMedia name="Core OS" src="/core-os-graphic.png" alt="Diagram of a software stack: a kernel layer, a row of system daemons with child processes, shared framework layers, and four platform screens, with one highlighted path running from the kernel up to every platform" />
         </article>
 
         <div className={styles.projectPair}>
