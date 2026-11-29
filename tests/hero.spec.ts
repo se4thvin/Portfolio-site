@@ -108,13 +108,14 @@ test("nothing plays on load, and keys 1 to 8 play the scale on the plate", async
   await expect(page.locator("audio")).toHaveCount(0);
   expect((await probed(page)).audio).toBe(0);
   const keys = page.getByTestId("plate-keys");
-  await expect(keys.getByRole("button")).toHaveCount(11);
+  await expect(keys.getByRole("button")).toHaveCount(1);
+  await expect(page.getByText(/Portfolio$|♪ song/)).toHaveCount(0);
   await expect(page.getByText(/Plate · keys/)).toHaveCount(0);
 
   await page.waitForTimeout(1500);
   const before = await plateShot(page);
   await page.keyboard.press("6");
-  await expect(keys.getByRole("button", { name: "Play La (A4)" })).toHaveAttribute("aria-pressed", "true");
+  await expect(keys).toHaveAttribute("data-chord", "5");
   expect((await probed(page)).audio).toBe(1);
   await page.waitForTimeout(1800);
   const after = await plateShot(page);
@@ -122,20 +123,11 @@ test("nothing plays on load, and keys 1 to 8 play the scale on the plate", async
   expect(change.changedPixels, "the sand moves to the new figure").toBeGreaterThan(500);
 
   await page.keyboard.press("1");
-  await expect(keys.getByRole("button", { name: "Play Do (C4)" })).toHaveAttribute("aria-pressed", "true");
-  await keys.getByRole("button", { name: "Play Do (C4)" }).focus();
-  await page.keyboard.press("ArrowUp");
-  await expect(keys.getByRole("button", { name: "Play Re (D4)" })).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("ArrowDown");
-  await expect(keys.getByRole("button", { name: "Play Do (C4)" })).toHaveAttribute("aria-pressed", "true");
-  await keys.getByRole("button", { name: "Play the scale up" }).click();
-  await expect(keys.getByRole("button", { name: "Play Do′ (C5)" })).toHaveAttribute("aria-pressed", "true", { timeout: 6000 });
-  await keys.getByRole("button", { name: "Play the scale down" }).click();
-  await expect(keys.getByRole("button", { name: "Play Do (C4)" })).toHaveAttribute("aria-pressed", "true", { timeout: 6000 });
+  await expect(keys).toHaveAttribute("data-chord", "0");
 
   // A click on the plate strikes the next note; links keep working normally.
   await page.mouse.click(1100, 300);
-  await expect(keys.getByRole("button", { name: "Play Re (D4)" })).toHaveAttribute("aria-pressed", "true");
+  await expect(keys).toHaveAttribute("data-chord", /(^|,)1$/); // Do may still be ringing
 });
 
 test("held keys make chords, the readout names them, and the song plays through", async ({ page }) => {
@@ -152,9 +144,7 @@ test("held keys make chords, the readout names them, and the song plays through"
   await expect(readout).toHaveText("C G · perfect fifth");
   await page.keyboard.down("3");
   await expect(readout).toHaveText("C E G · C major");
-  for (const name of ["Play Do (C4)", "Play Mi (E4)", "Play Sol (G4)"]) {
-    await expect(keys.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
-  }
+  expect((await keys.getAttribute("data-chord"))!.split(",").map(Number).sort()).toEqual([0, 2, 4]);
   const chordShot = await plateShot(page);
   await page.keyboard.up("1"); await page.keyboard.up("3"); await page.keyboard.up("5");
   await page.waitForTimeout(400);
@@ -213,7 +203,7 @@ test("reduced motion shows the name at once and keeps the plate still", async ({
   await page.waitForTimeout(800);
   expect((await probed(page)).draws).toBe(settled);
   await page.keyboard.press("3");
-  await expect(page.getByRole("button", { name: "Play Mi (E4)" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("plate-keys")).toHaveAttribute("data-chord", "2");
   expect((await probed(page)).draws).toBeGreaterThan(settled);
 });
 

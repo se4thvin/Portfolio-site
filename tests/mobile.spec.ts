@@ -206,6 +206,30 @@ test("native touch gestures scroll over the plate and artwork, swipe the calenda
   }
 });
 
+test("a swipe that starts on the plate scrolls the page without playing a note", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Native gesture injection uses the Chromium device protocol.");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openPortfolio(page);
+  await expect(page.getByTestId("plate-stage")).toHaveAttribute("data-state", "live");
+  const keys = page.getByTestId("plate-keys");
+  const note = await keys.getAttribute("data-note");
+  const session = await page.context().newCDPSession(page);
+  try {
+    const bounds = (await page.locator("#home h1").boundingBox())!;
+    const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 8; step++) {
+      await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - step * 22 }] });
+    }
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(30);
+    await page.waitForTimeout(300);
+    await expect(keys).toHaveAttribute("data-note", note!);
+  } finally {
+    await session.detach();
+  }
+});
+
 test("the live plate survives portrait-to-landscape rotation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openPortfolio(page);

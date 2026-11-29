@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import { GITHUB_PROFILE } from "@/lib/github-contributions";
 import { contributionSnapshot, getGitHubContributions } from "@/lib/github-contributions.server";
 import { ContributionCalendar } from "./ContributionCalendar";
+import { LiveContributionCalendar } from "./LiveContributionCalendar";
 import styles from "./GitHubActivity.module.css";
 
 async function RefreshedCalendar() {
   const result = await getGitHubContributions();
-  return <ContributionCalendar {...result} />;
+  return <LiveContributionCalendar {...result} />;
 }
 
 export function GitHubActivity() {

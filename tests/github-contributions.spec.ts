@@ -127,3 +127,12 @@ test("the dated contribution graph is still visible without JavaScript", async (
     await context.close();
   }
 });
+
+test("the live endpoint returns a valid calendar that the page can refresh from", async ({ request }) => {
+  const response = await request.get("/api/github-contributions/");
+  expect(response.ok()).toBe(true);
+  const body = await response.json();
+  expect(["github", "snapshot"]).toContain(body.source);
+  expect(body.calendar.days.length).toBeGreaterThanOrEqual(365);
+  expect(body.calendar.days.reduce((sum: number, day: { count: number }) => sum + day.count, 0)).toBe(body.calendar.total);
+});

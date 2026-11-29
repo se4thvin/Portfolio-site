@@ -9,8 +9,8 @@ test("work comes first, the demo controls are gone, and About has no portrait an
   await expect(page.locator("[data-study], #projects canvas, #projects input[type=range], #projects [role=radiogroup]")).toHaveCount(0);
   await expect(page.locator("main").getByRole("button", { name: /pause|reset|rotate|enable sculpture/i })).toHaveCount(0);
   await expect(page.getByText(/Drag to rotate|Interactive 3D artwork|Motion on|Motion off|My expertise includes agentic/)).toHaveCount(0);
-  await expect(page.locator("#home button")).toHaveCount(11);
-  await expect(page.getByTestId("plate-keys").getByRole("button")).toHaveCount(11);
+  await expect(page.locator("#home button")).toHaveCount(1);
+  await expect(page.getByTestId("plate-keys").getByRole("button")).toHaveCount(1);
   const photos = page.getByTestId("about-photos");
   await expect(photos.locator("[data-photo]")).toHaveCount(5);
   await expect(photos.locator("img")).toHaveCount(5);

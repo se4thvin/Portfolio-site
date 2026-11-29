@@ -18,7 +18,7 @@ const refreshCalendar = unstable_cache(async () => {
     throw new Error("GitHub contributions are unavailable.");
   }
   return parseContributionCalendar(await response.text());
-}, ["se4thvin-contribution-calendar-v1"], { revalidate: 3600 });
+}, ["se4thvin-contribution-calendar-v1"], { revalidate: 300 });
 
 export function getGitHubContributions() {
   return withCalendarFallback(refreshCalendar, contributionSnapshot);

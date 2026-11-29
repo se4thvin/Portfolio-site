@@ -144,8 +144,8 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
     if (S.destroyed || S.lost) return;
     const rect = stage.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const small = options.smallDevice;
+    const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
     S.dpr = dpr; S.W = rect.width; S.H = rect.height;
     S.zoom = Math.max(1, 1.25 / (rect.width / rect.height));
     const fontCss = small ? 10 : 12;
@@ -276,20 +276,40 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
   }
 
   /* ---------- input ---------- */
+  /* Touch and pen strike on a tap (lift without moving), so a swipe that starts on the plate just scrolls the page. */
+  let tap: { id: number; x: number; y: number; t: number } | null = null;
+  const TAP_SLOP = 10, TAP_MS = 600;
   const onMove = (e: PointerEvent) => {
     if (e.pointerType === "mouse") mouse.inside = true;
-    [mouse.tx, mouse.ty] = clientToP(e.clientX, e.clientY);
+    else if (tap && tap.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_SLOP) tap = null;
+    if (e.pointerType === "mouse") [mouse.tx, mouse.ty] = clientToP(e.clientX, e.clientY);
   };
   const onLeave = (e: PointerEvent) => { if (e.pointerType === "mouse") mouse.inside = false; };
   const onDown = (e: PointerEvent) => {
     if ((e.target as Element).closest("a, button, [data-plate-ignore]")) return;
-    [mouse.tx, mouse.ty] = clientToP(e.clientX, e.clientY);
-    if (e.pointerType !== "mouse") { mouse.inside = true; mouse.x = mouse.tx; mouse.y = mouse.ty; }
+    if (e.pointerType !== "mouse") {
+      tap = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+      return;
+    }
+    hit(e.clientX, e.clientY, false);
+  };
+  function hit(clientX: number, clientY: number, touch: boolean) {
+    [mouse.tx, mouse.ty] = clientToP(clientX, clientY);
+    if (touch) { mouse.inside = true; mouse.x = mouse.tx; mouse.y = mouse.ty; }
     mouse.clickAge = 0; mouse.cx = mouse.tx; mouse.cy = mouse.ty;
     stopSequence();
     strike(st.note + 1);
+    wake();
+  }
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerType === "mouse") return;
+    const t = tap; tap = null;
+    if (e.type === "pointerup" && t && t.id === e.pointerId && e.timeStamp - t.t < TAP_MS &&
+        Math.hypot(e.clientX - t.x, e.clientY - t.y) <= TAP_SLOP) {
+      hit(e.clientX, e.clientY, true);
+      setTimeout(() => { mouse.inside = false; }, 250);
+    } else mouse.inside = false;
   };
-  const onUp = (e: PointerEvent) => { if (e.pointerType !== "mouse") mouse.inside = false; };
   const onKey = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     const target = e.target as HTMLElement | null;
@@ -385,9 +405,19 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
   }
 
   let readyFired = false;
+  let scrollingUntil = 0;
+  let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+  const onScroll = () => {
+    if (!options.smallDevice) return;
+    scrollingUntil = performance.now() + 140;
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(wake, 160);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
   function frame(now: number) {
     S.raf = 0;
     if (S.destroyed || S.lost) return;
+    if (readyFired && now < scrollingUntil) return; // resumed by the scroll timer once scrolling settles
     const dt = Math.min(0.05, S.last ? (now - S.last) / 1000 : 1 / 60);
     S.last = now;
     S.time += dt;
@@ -436,6 +466,8 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
       if (S.raf) cancelAnimationFrame(S.raf);
       stopSequence();
       io.disconnect(); ro.disconnect(); headlineRo.disconnect();
+      clearTimeout(scrollTimer);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
       hero.removeEventListener("pointermove", onMove);
       hero.removeEventListener("pointerleave", onLeave);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { TactileLink } from "./TactileLink";
 import { useMediaQuery } from "./useMediaQuery";
 import { createNameIntro } from "./plate/nameIntro";
-import { createPlate, describe, NOTES, type PlateHandle } from "./plate/plateEngine";
+import { createPlate, describe, type PlateHandle } from "./plate/plateEngine";
 import styles from "./PortfolioHero.module.css";
 
 type IntroState = "pending" | "running" | "done";
@@ -168,59 +168,34 @@ export function PortfolioHero({
         </TactileLink>
       </div>
 
-      <footer className={styles.footer}>
-        <div className={styles.chapter}>
-          <svg viewBox="0 0 40 16" aria-hidden="true">
-            {[2, 6, 10, 14, 18, 22, 26, 30, 34, 38].map((x, index) => (
-              <path key={x} d={`M${x} ${index < 3 ? 1 : 4}v${index < 3 ? 14 : 8}`} />
-            ))}
-          </svg>
-          <span>{name} / Portfolio</span>
-        </div>
-        <p className={styles.chord} aria-live="polite" data-testid="plate-chord" hidden={!live}>
-          {chord.length ? describe(chord) : ""}
-        </p>
-        <div
-          className={styles.keys}
-          role="group"
-          aria-label="Play the plate: keys 1 to 8 play a do to do scale; hold several to play a chord"
-          data-plate-keys
-          data-testid="plate-keys"
-          data-note={note}
-          hidden={!live}
+      {/* The plate is played by tapping or clicking it, or with keys 1-8; the only control is the song. */}
+      <p className={styles.srOnly} aria-live="polite" data-testid="plate-chord" hidden={!live}>
+        {chord.length ? describe(chord) : ""}
+      </p>
+      <div
+        className={styles.songDock}
+        data-plate-keys
+        data-testid="plate-keys"
+        data-note={note}
+        data-chord={chord.join(",")}
+        hidden={!live}
+      >
+        <button
+          type="button"
+          className={styles.songButton}
+          aria-label={song ? "Stop the song" : "Play a short song on the plate"}
+          title={song ? "Stop the song" : "Play a song"}
+          aria-pressed={song}
+          data-testid="plate-song"
+          onClick={() => plateRef.current?.toggleSong()}
         >
-          {NOTES.map((n, index) => (
-            <button
-              key={n.name}
-              type="button"
-              className={styles.key}
-              aria-label={`Play ${n.solfege} (${n.name})`}
-              aria-pressed={chord.includes(index)}
-              title={`${n.solfege} · ${n.name}`}
-              // Held buttons sustain, so several fingers (or clicks with a key held) make a chord.
-              onPointerDown={(event) => { if (event.button === 0) plateRef.current?.noteOn(index); }}
-              onPointerUp={() => plateRef.current?.noteOff(index)}
-              onPointerLeave={() => plateRef.current?.noteOff(index)}
-              onPointerCancel={() => plateRef.current?.noteOff(index)}
-              onClick={(event) => { if (event.detail === 0) plateRef.current?.strike(index); }}
-            >
-              {index + 1}
-            </button>
-          ))}
-          <button type="button" className={styles.scale} aria-label="Play the scale up" onClick={() => plateRef.current?.runScale(1)}>▲</button>
-          <button type="button" className={styles.scale} aria-label="Play the scale down" onClick={() => plateRef.current?.runScale(-1)}>▼</button>
-          <button
-            type="button"
-            className={styles.song}
-            aria-label={song ? "Stop the song" : "Play a short song on the plate"}
-            aria-pressed={song}
-            data-testid="plate-song"
-            onClick={() => plateRef.current?.toggleSong()}
-          >
-            {song ? "■ stop" : "♪ song"}
-          </button>
-        </div>
-      </footer>
+          {song ? (
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.5" y="4.5" width="7" height="7" rx="1" /></svg>
+          ) : (
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12.2V3.6l7-1.6v8.4" /><circle cx="4.4" cy="12.2" r="1.7" /><circle cx="11.4" cy="10.6" r="1.7" /></svg>
+          )}
+        </button>
+      </div>
     </section>
   );
 }

@@ -10,7 +10,7 @@ function shortDate(value: string) {
   }).format(new Date(value));
 }
 
-export function ContributionCalendar({ calendar, source }: ContributionResult) {
+export function ContributionCalendar({ calendar, source, liveLabel }: ContributionResult & { liveLabel?: string }) {
   const { days } = calendar;
   const [selected, setSelected] = useState(days.length - 1);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -95,7 +95,11 @@ export function ContributionCalendar({ calendar, source }: ContributionResult) {
       </div>
       <span id={helpId} hidden>Arrow keys navigate by day and week; Home and End move to the first and last dates.</span>
       <div className={styles.source}>
-        <span>{source === "snapshot" ? "Saved snapshot" : "Updated"} <time dateTime={calendar.updatedAt}>{shortDate(calendar.updatedAt)}</time></span>
+        {liveLabel ? (
+          <span className={styles.live} data-live=""><i aria-hidden="true" />{liveLabel}</span>
+        ) : (
+          <span>{source === "snapshot" ? "Saved snapshot" : "Updated"} <time dateTime={calendar.updatedAt}>{shortDate(calendar.updatedAt)}</time></span>
+        )}
         <a href={`${GITHUB_PROFILE}?tab=overview`} target="_blank" rel="noopener noreferrer">View on GitHub ↗</a>
       </div>
     </div>

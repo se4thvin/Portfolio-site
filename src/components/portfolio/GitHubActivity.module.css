@@ -43,6 +43,10 @@
 .legend span:last-child { margin-left: 5px; }
 .legend i { width: 10px; height: 10px; border-radius: 2px; }
 .source { margin-top: 23px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: var(--micro-copy); }
+.live { display: inline-flex; align-items: center; gap: 8px; }
+.live > i { width: 6px; height: 6px; border-radius: 50%; background: var(--blue, #2d4bff); box-shadow: 0 0 0 0 rgb(45 75 255 / 45%); animation: livePulse 2.4s ease-out infinite; }
+@keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgb(45 75 255 / 45%); } 70%, 100% { box-shadow: 0 0 0 6px rgb(45 75 255 / 0%); } }
+@media (prefers-reduced-motion: reduce) { .live > i { animation: none; } }
 .repositories { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; margin: 40px 0 0; padding: 0; list-style: none; }
 .repositories li { padding-top: 24px; border-top: 1px solid var(--rule); }
 .repositories a { display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 44px; }
