@@ -103,21 +103,6 @@
   stroke-width: 1.5;
 }
 
-.meta {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  padding: 19px 4.3vw 0;
-  font-size: 11px;
-  line-height: 1.45;
-  letter-spacing: -0.01em;
-}
-
-.location {
-  min-width: 161px;
-}
-
 .composition {
   position: relative;
   display: flex;
@@ -353,17 +338,6 @@
   .nav .contactLink {
     gap: 5px;
     margin-left: 0;
-  }
-
-  .meta {
-    padding: 17px 22px 0;
-    font-size: 10px;
-  }
-
-  .location {
-    min-width: auto;
-    max-width: 128px;
-    text-align: right;
   }
 
   .composition {

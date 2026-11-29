@@ -57,11 +57,9 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
 
 export function PortfolioHero({
   name,
-  location,
   contactHref,
 }: {
   name: string;
-  location: string;
   contactHref: string;
 }) {
   const [mounted, setMounted] = useState(false);
@@ -134,11 +132,6 @@ export function PortfolioHero({
           </a>
         </nav>
       </header>
-
-      <div className={styles.meta}>
-        <p>Experience at Series and Apple.</p>
-        <p className={styles.location}>Based in {location}.</p>
-      </div>
 
       <div className={styles.composition}>
         <h1 id="hero-heading" className={styles.headline}>

@@ -65,7 +65,7 @@ export function PortfolioContent() {
             <div className={styles.roleNote}><span>Founding Engineer</span><span>{series.start} — {series.end}</span></div>
             <a href={series.href} target="_blank" rel="noopener noreferrer" className={styles.textLink}>Visit Series <OutwardArrow /></a>
           </div>
-          <ProjectMedia name="Series" />
+          <ProjectMedia name="Series" src="/series-team.jpg" alt="The Series team taking a group selfie in an elevator" position="center 45%" />
         </article>
 
         <article className={`${styles.feature} ${styles.featureReverse}`}>

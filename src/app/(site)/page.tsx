@@ -7,7 +7,6 @@ export default function Page() {
     <main>
       <PortfolioHero
         name={DATA.name}
-        location={DATA.location}
         contactHref={DATA.contact.social.LinkedIn.url}
       />
       <PortfolioContent />

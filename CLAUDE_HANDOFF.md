@@ -14,9 +14,10 @@ Updated: 2026-10-05.
 - Verified: `npm run build`, `npm run typecheck`, `npm run lint` clean; `npm run test:portfolio` 68/68; `npm run test:mobile` 23 passed, 1 Chromium-only gesture test skipped on WebKit. No physical-device or Firefox testing.
 
 ### Remaining before going live
-- Real images for the Series and Core OS feature placeholders (S&P 500 and Solfège already use screenshots) and the three empty About photo frames.
+- Real image for the Core OS feature placeholder (Series uses public/series-team.jpg; S&P 500 and Solfège use screenshots) and the three empty About photo frames.
 - Contact email is `nanasethvin@gmail.com` (confirmed by Seth on 2026-11-29).
 - Mercor ML GPU Engineer role (Aug 2026 to Present) added to Experience on 2026-11-29.
+- Hero no longer shows the "Experience at Series and Apple." / "Based in Dallas, TX." lines (removed at Seth's request, 2026-11-29).
 - No Open Graph share image yet.
 
 ## Latest approved design — supersedes earlier iterations
