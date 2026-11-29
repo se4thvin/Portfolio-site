@@ -64,6 +64,8 @@ export function PortfolioHero({
     }
     if (!plate) { setPlateState("failed"); canvas.remove(); return; }
     plateRef.current = plate;
+    // The plate's reaction plays as the page loads, silently, while the name streams in.
+    if (motionRef.current) plate.strike(0, { sound: false, force: 4 });
     return () => { plate?.destroy(); plateRef.current = null; canvas.remove(); };
   }, [smallDevice]);
 
@@ -84,9 +86,8 @@ export function PortfolioHero({
     canvas.setAttribute("aria-hidden", "true");
     hero.appendChild(canvas);
     const removeCanvas = () => canvas.remove();
-    const settle = () => { if (!cancelled) plateRef.current?.strike(0, { sound: false, force: 4 }); };
     try {
-      handle = createNameIntro({ hero, headline, canvas, onFinish: () => { removeCanvas(); if (!cancelled) setIntro("done"); settle(); } });
+      handle = createNameIntro({ hero, headline, canvas, onFinish: () => { removeCanvas(); if (!cancelled) setIntro("done"); } });
     } catch (error) {
       console.error(error);
     }
