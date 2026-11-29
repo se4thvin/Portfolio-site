@@ -9,7 +9,7 @@ Updated: 2026-10-05.
 
 ## Start here
 - Working directory: `/Users/sethvin-nanayakkara/Developer/Portfolio-site`.
-- **Branch: `portfolio-rebuild`** (pushed to origin). `main` still holds the old Phaser game and is what Vercel serves at sethvin.dev; merge this branch when ready to go live.
+- **Live on `main` since 2026-11-29** (Seth approved going live). `portfolio-rebuild` was merged into `main`, including the musical Plate hero from PR 1, and Vercel serves `main` at sethvin.dev. Make new changes on a branch off `main`.
 - Hosting: Vercel (sethvin.dev → cname.vercel-dns.com). GitHub Pages config has been removed.
 
 ### Cleanup on 2026-10-21
