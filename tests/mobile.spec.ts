@@ -244,7 +244,7 @@ test("mobile content and native links work without JavaScript", async ({ browser
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:3100/");
     await expect(page.locator("[data-project-media]")).toHaveCount(4);
-    await expect(page.locator("[data-photo]")).toHaveCount(4);
+    await expect(page.locator("[data-photo]")).toHaveCount(5);
     await expect(page.locator("[data-audio-toggle]")).toBeDisabled();
     await expect(page.locator("#home canvas")).toHaveCount(0);
     await page.getByRole("link", { name: "View my work" }).tap();

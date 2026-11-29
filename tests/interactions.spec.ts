@@ -12,9 +12,9 @@ test("work comes first, the demo controls are gone, and About has no portrait an
   await expect(page.locator("#home button")).toHaveCount(1);
   await expect(page.locator("[data-audio-toggle]")).toBeEnabled();
   const photos = page.getByTestId("about-photos");
-  await expect(photos.locator("[data-photo]")).toHaveCount(4);
-  await expect(photos.locator("img")).toHaveCount(1);
-  await expect(photos.locator("[data-placeholder=true]")).toHaveCount(3);
+  await expect(photos.locator("[data-photo]")).toHaveCount(5);
+  await expect(photos.locator("img")).toHaveCount(5);
+  await expect(photos.locator("[data-placeholder=true]")).toHaveCount(0);
   expect(await page.locator("#about > div").first().innerText()).not.toMatch(/\bSN\b|Dallas|TX/);
   await expect(page.locator("#projects article")).toHaveCount(4);
   await expect(page.getByRole("link", { name: "Visit Series" })).toHaveAttribute("href", "https://series.so");
@@ -160,7 +160,7 @@ test("work placeholders, photos, and links remain available without JavaScript",
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:3100/");
     await expect(page.locator("[data-project-media]")).toHaveCount(4);
-    await expect(page.getByTestId("about-photos").locator("[data-photo]")).toHaveCount(4);
+    await expect(page.getByTestId("about-photos").locator("[data-photo]")).toHaveCount(5);
     const portrait = page.locator("[data-photo=portrait]");
     await expect(portrait).toBeDisabled();
     await portrait.scrollIntoViewIfNeeded();
