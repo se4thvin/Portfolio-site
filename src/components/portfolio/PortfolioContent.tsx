@@ -148,7 +148,7 @@ export function PortfolioContent() {
           <h2 id="approach-heading">My background<br /><em>and what I work on.</em></h2>
           <div className={styles.twoColumns}>
             <p>I&apos;m {DATA.name}, a software engineer based in Dallas and a Computer Science and Computer Engineering student at the University of Texas at Dallas. I&apos;m interested in how AI and ML can be used to make the world a better place.</p>
-            <p>At Coursebite, I lead full-stack development and the technical direction of an AI education platform. My work at Series ranged from agentic systems and API gateways to the scaling challenges of early growth. Previously, I worked on Apple&apos;s Core OS team, developing system daemons and shared frameworks across Apple platforms.</p>
+            <p>At Coursebite, I lead full-stack development and the technical direction of an AI education platform. At Mercor, I develop and optimize CUDA kernels for neural-network workloads. My work at Series ranged from agentic systems and API gateways to the scaling challenges of early growth. Previously, I worked on Apple&apos;s Core OS team, developing system daemons and shared frameworks across Apple platforms.</p>
           </div>
           <a href="#work" className={styles.textLink}>Read about my experience <OutwardArrow /></a>
         </div>

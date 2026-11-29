@@ -14,6 +14,7 @@ export const DATA = {
   skills: [
     "Python",
     "C++",
+    "CUDA",
     "Swift",
     "JavaScript",
     "TypeScript",
@@ -66,6 +67,18 @@ export const DATA = {
   },
 
   work: [
+    {
+      id: "mercor-ml-gpu",
+      company: "Mercor",
+      badges: ["Contract"],
+      href: "https://mercor.com",
+      location: "New York, NY (Hybrid)",
+      title: "ML GPU Engineer",
+      start: "August 2026",
+      end: "Present",
+      description:
+        "I develop and optimize CUDA kernels for tensor operations and neural-network workloads, including softmax, reductions, and convolution pipelines. I also design GPU programming tasks and technical prompts with clear implementation requirements and evaluation criteria, and I validate numerical correctness and benchmark kernel performance against reference implementations, with a focus on accuracy and computational efficiency.",
+    },
     {
       id: "coursebite-principal",
       company: "CourseBite.ai",

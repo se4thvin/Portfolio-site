@@ -563,8 +563,8 @@ test("the retired blog routes redirect to the portfolio", async ({ page }) => {
 test("the full portfolio exposes experience, projects and working contact links", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#projects article")).toHaveCount(4);
-  await expect(page.locator("#work ol > li")).toHaveCount(8);
-  await expect(page.locator("#work ol > li").first()).toContainText("Principal Member of Technical Staff");
+  await expect(page.locator("#work ol > li")).toHaveCount(9);
+  await expect(page.locator("#work ol > li").first()).toContainText("ML GPU Engineer");
   await expect(page.locator("#work ol > li").filter({ hasText: "Series.so" })).toContainText("July 2025 — July 2026");
   await expect(page.locator("#contact").getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/se4thvin");
   await expect(page.locator("#contact").getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", "https://www.linkedin.com/in/sethvin/");
