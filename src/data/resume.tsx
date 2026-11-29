@@ -39,7 +39,7 @@ export const DATA = {
     "CI/CD",
   ],
   contact: {
-    email: "nanasethvin@yahoo.com",
+    email: "nanasethvin@gmail.com",
     tel: "+1(512)-591-3935",
     social: {
       GitHub: {
@@ -58,7 +58,7 @@ export const DATA = {
       },
       email: {
         name: "Send Email",
-        url: "#mailto:nanasethvin@yahoo.com",
+        url: "mailto:nanasethvin@gmail.com",
         icon: Icons.email,
 
         navbar: false,
