@@ -1,24 +1,15 @@
 import { GLYPH_FRAG, SCENE_FRAG, VERT } from "./shaders";
 
+import { NOTES, SONG, SONG_TEMPO } from "./music";
+
+export { NOTES, describe } from "./music";
+
 /*
  * Plate: a Chladni plate written in sand glyphs behind the hero.
- * Each solfège note (C4 → C5) has its own vibration mode; striking a note plays it and the sand
- * lifts, drifts and re-settles onto that mode's nodal lines. Three mode slots blend on critically
- * damped springs, so striking mid-morph never jumps.
+ * Every note drives the plate mode it is tuned to (see music.ts). Notes ring and decay like struck
+ * metal; while several ring together, the sand shows their combined vibration. Sound and sand share
+ * one envelope per voice, so what you see is what you hear.
  */
-
-export type Note = { solfege: string; name: string; freq: number; mode: [number, number, number, number, number] };
-
-export const NOTES: Note[] = [
-  { solfege: "Do", name: "C4", freq: 261.63, mode: [2, 5, 5, 2, -1] },
-  { solfege: "Re", name: "D4", freq: 293.66, mode: [3, 5, 5, 3, -1] },
-  { solfege: "Mi", name: "E4", freq: 329.63, mode: [1, 6, 6, 1, -1] },
-  { solfege: "Fa", name: "F4", freq: 349.23, mode: [2, 7, 7, 2, -1] },
-  { solfege: "Sol", name: "G4", freq: 392.0, mode: [3, 7, 7, 3, -1] },
-  { solfege: "La", name: "A4", freq: 440.0, mode: [4, 7, 7, 4, -1] },
-  { solfege: "Ti", name: "B4", freq: 493.88, mode: [3, 8, 8, 3, -1] },
-  { solfege: "Do′", name: "C5", freq: 523.25, mode: [4, 9, 9, 4, -1] },
-];
 
 export type PlateOptions = {
   hero: HTMLElement;
@@ -28,13 +19,19 @@ export type PlateOptions = {
   smallDevice: boolean;
   motion: boolean;
   onNote?: (index: number) => void;
+  /** the notes of the current figure: one note, or the chord played together */
+  onChord?: (notes: number[]) => void;
+  onSong?: (playing: boolean) => void;
   onReady?: () => void;
   onError?: () => void;
 };
 
 export type PlateHandle = {
   strike: (index: number, options?: { sound?: boolean; force?: number }) => void;
+  noteOn: (index: number, options?: { sound?: boolean; force?: number }) => void;
+  noteOff: (index: number) => void;
   runScale: (direction: 1 | -1) => void;
+  toggleSong: () => void;
   setMotion: (motion: boolean) => void;
   resize: () => void;
   destroy: () => void;
@@ -46,7 +43,12 @@ const INK = [0x23 / 255, 0x2a / 255, 0x26 / 255];
 const ACCENT = [0x2d / 255, 0x4b / 255, 0xff / 255];
 
 type Program = WebGLProgram & { u: (name: string) => WebGLUniformLocation | null };
-type Slot = { note: number; w: number; v: number; target: number };
+type Voice = { note: number; on: number; off: number; peak: number; gain: GainNode | null; stopAt: number };
+
+const RING = 0.73; // s: natural decay of a struck note (about 40 dB over 3.4 s)
+const DAMP = 0.3; // s: decay once the key is let go
+const CHORD_WINDOW = 0.12; // s: notes started this close together count as one chord
+const now = () => performance.now() / 1000;
 
 export function createPlate(options: PlateOptions): PlateHandle | null {
   const { hero, stage, canvas, headline } = options;
@@ -89,9 +91,14 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
     clear: [0, 0, 0, 0] as number[], time: 0, motion: options.motion, visible: true, raf: 0, last: 0, atlasKey: "", destroyed: false, lost: false,
   };
   const mouse = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, on: 0, inside: false, clickAge: 99, cx: 0, cy: 0 };
-  const st = { note: 0, agit: 0, agitV: 0, slots: [] as Slot[] };
-  const setSlot = (i: number, note: number, w: number) => { st.slots[i] = { note, w, v: 0, target: w }; };
-  setSlot(0, 0, 1); setSlot(1, 1, 0); setSlot(2, 2, 0);
+  const st = { note: 0, agit: 0, agitV: 0, voices: [] as Voice[], group: [0] as number[], groupAt: -1, held: new Map<string, Voice>() };
+  const modeVec = (i: number) => [NOTES[i].n, NOTES[i].m, -NOTES[i].m, NOTES[i].n];
+  const levelOf = (v: Voice, t: number) => {
+    if (t < v.on) return 0;
+    let l = v.peak * Math.exp(-(t - v.on) / RING);
+    if (v.off >= 0 && t > v.off) l *= Math.exp(-(t - v.off) / DAMP);
+    return l;
+  };
 
   /* ---------- glyph atlas (ramp sorted by measured ink coverage) ---------- */
   function buildAtlas(fontCss: number) {
@@ -172,42 +179,100 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
 
   /* ---------- audio: only ever started by a click, tap or key press ---------- */
   let audio: AudioContext | null = null;
-  function playTone(freq: number) {
+  let master: AudioNode | null = null;
+  function voiceGain(freq: number, peak: number): GainNode | null {
     try {
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      audio = audio || new Ctx();
+      if (!audio) {
+        audio = new Ctx();
+        const comp = audio.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+        comp.connect(audio.destination);
+        master = comp;
+      }
       if (audio.state === "suspended") void audio.resume();
       const t0 = audio.currentTime, out = audio.createGain();
-      out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(0.085, t0 + 0.012); out.gain.exponentialRampToValueAtTime(0.0008, t0 + 3.4);
-      out.connect(audio.destination);
+      out.gain.setValueAtTime(0, t0);
+      out.gain.linearRampToValueAtTime(0.085 * peak, t0 + 0.012);
+      out.gain.setTargetAtTime(0, t0 + 0.012, RING);
+      out.connect(master!);
+      // a struck metal bar: fundamental plus a few inharmonic partials
       for (const [h, g] of [[1, 1], [2, 0.16], [2.76, 0.08], [5.4, 0.025]]) {
         const o = audio.createOscillator(), gg = audio.createGain();
         o.type = "sine"; o.frequency.value = freq * h; gg.gain.value = g;
-        o.connect(gg); gg.connect(out); o.start(t0); o.stop(t0 + 3.5);
+        o.connect(gg); gg.connect(out); o.start(t0); o.stop(t0 + 4);
       }
-    } catch { /* audio is optional */ }
+      return out;
+    } catch { return null; /* audio is optional */ }
   }
 
-  function strike(index: number, { sound = true, force = 5.5 } = {}) {
-    st.note = (index + NOTES.length) % NOTES.length;
-    if (sound) playTone(NOTES[st.note].freq);
-    let k = st.slots.findIndex((s) => s.note === st.note && s.w > 0.05);
-    if (k < 0) {
-      k = 0; for (let j = 1; j < 3; j++) if (st.slots[j].w < st.slots[k].w) k = j;
-      setSlot(k, st.note, st.slots[k].w);
-    }
-    st.slots.forEach((s, j) => (s.target = j === k ? 1 : 0));
-    st.agitV += force;
-    options.onNote?.(st.note);
+  function noteOn(index: number, { sound = true, force = 5.5, key = "" } = {}) {
+    const note = ((index % NOTES.length) + NOTES.length) % NOTES.length;
+    const t = now();
+    if (key && st.held.has(key)) return;
+    // a new figure starts unless this note joins a chord that is still being played
+    const anyHeld = st.held.size > 0;
+    const chord = anyHeld || t - st.groupAt < CHORD_WINDOW;
+    if (!chord) { st.group = []; }
+    if (!st.group.includes(note)) st.group.push(note);
+    st.groupAt = t;
+    st.note = note;
+    const peak = 0.35 + 0.65 * NOTES[note].response;
+    const v: Voice = { note, on: t, off: -1, peak, gain: sound ? voiceGain(NOTES[note].freq, peak) : null, stopAt: t + 4 };
+    st.voices.push(v);
+    if (key) st.held.set(key, v);
+    st.agitV += chord ? force * 0.45 : force;
+    options.onNote?.(note);
+    options.onChord?.([...st.group]);
     wake();
+    return v;
   }
-  let run: ReturnType<typeof setTimeout> | null = null;
+  function release(v: Voice | undefined) {
+    if (!v || v.off >= 0) return;
+    v.off = now();
+    if (v.gain && audio) {
+      const g = v.gain.gain, t0 = audio.currentTime;
+      g.cancelScheduledValues(t0);
+      g.setValueAtTime(0.085 * levelOf({ ...v, off: -1 }, v.off), t0);
+      g.setTargetAtTime(0, t0, DAMP);
+    }
+  }
+  function noteOff(index: number, key = "") {
+    if (key) { release(st.held.get(key)); st.held.delete(key); return; }
+    const k = `ui:${index}`;
+    release(st.held.get(k)); st.held.delete(k);
+  }
+  function strike(index: number, { sound = true, force = 5.5, hold = 0.45 } = {}) {
+    const v = noteOn(index, { sound, force });
+    if (v) setTimeout(() => release(v), hold * 1000);
+  }
+
+  /* ---------- sequences: the scale and the song ---------- */
+  let timers: ReturnType<typeof setTimeout>[] = [];
+  let songPlaying = false;
+  function stopSequence() {
+    timers.forEach(clearTimeout); timers = [];
+    if (songPlaying) { songPlaying = false; options.onSong?.(false); }
+  }
   function runScale(direction: 1 | -1) {
-    if (run) clearTimeout(run);
+    stopSequence();
     const seq = direction > 0 ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
-    let k = 0;
-    const step = () => { strike(seq[k], { force: 3.2 }); k++; run = k < seq.length ? setTimeout(step, k === seq.length - 1 ? 520 : 420) : null; };
-    step();
+    seq.forEach((n, k) => timers.push(setTimeout(() => strike(n, { force: 3.2, hold: 0.36 }), k * 420)));
+  }
+  function toggleSong() {
+    if (songPlaying) { stopSequence(); return; }
+    stopSequence();
+    songPlaying = true; options.onSong?.(true);
+    const beat = 60 / SONG_TEMPO;
+    let last = 0;
+    for (const ev of SONG) {
+      timers.push(setTimeout(() => {
+        const vs = ev.notes.map((n) => noteOn(n, { force: 1.4 }));
+        timers.push(setTimeout(() => vs.forEach(release), ev.beats * beat * 900));
+      }, ev.at * beat * 1000));
+      last = Math.max(last, (ev.at + ev.beats) * beat);
+    }
+    timers.push(setTimeout(() => { songPlaying = false; options.onSong?.(false); }, last * 1000 + 600));
   }
 
   /* ---------- input ---------- */
@@ -221,6 +286,7 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
     [mouse.tx, mouse.ty] = clientToP(e.clientX, e.clientY);
     if (e.pointerType !== "mouse") { mouse.inside = true; mouse.x = mouse.tx; mouse.y = mouse.ty; }
     mouse.clickAge = 0; mouse.cx = mouse.tx; mouse.cy = mouse.ty;
+    stopSequence();
     strike(st.note + 1);
   };
   const onUp = (e: PointerEvent) => { if (e.pointerType !== "mouse") mouse.inside = false; };
@@ -230,19 +296,22 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
     if (target?.closest?.("input, textarea, select, [contenteditable]")) return;
     const heroRect = hero.getBoundingClientRect();
     if (heroRect.bottom < 80 || heroRect.top > window.innerHeight - 80) return; // only while the hero is on screen
-    if (/^[1-8]$/.test(e.key)) { if (run) { clearTimeout(run); run = null; } strike(Number(e.key) - 1); }
-    else if (e.key === "9") strike(7);
+    if (/^[1-8]$/.test(e.key)) { stopSequence(); noteOn(Number(e.key) - 1, { key: e.code || e.key }); }
     else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && target?.closest?.("[data-plate-keys]")) {
       e.preventDefault();
       strike(Math.max(0, Math.min(7, st.note + (e.key === "ArrowUp" ? 1 : -1))));
     }
   };
+  const onKeyUp = (e: KeyboardEvent) => { if (st.held.has(e.code || e.key)) noteOff(-1, e.code || e.key); };
+  const releaseAll = () => { st.held.forEach((v) => release(v)); st.held.clear(); };
   hero.addEventListener("pointermove", onMove, { passive: true });
   hero.addEventListener("pointerleave", onLeave);
   hero.addEventListener("pointerdown", onDown);
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onUp);
   window.addEventListener("keydown", onKey);
+  window.addEventListener("keyup", onKeyUp);
+  window.addEventListener("blur", releaseAll);
 
   /* ---------- per frame ---------- */
   function step(dt: number) {
@@ -252,12 +321,26 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
     const target = mouse.inside ? 1 : 0;
     mouse.on += (target - mouse.on) * (1 - Math.exp(-dt * (target ? 5 : 1.6)));
     mouse.clickAge += dt;
-    const K = 9, C = 2 * Math.sqrt(K);
-    st.slots.forEach((s) => { s.v += ((s.target - s.w) * K - s.v * C) * dt; s.w += s.v * dt; });
     const Ka = 6, Ca = 2 * Math.sqrt(Ka) * 0.9;
     st.agitV += (-st.agit * Ka - st.agitV * Ca) * dt; st.agit += st.agitV * dt;
   }
-  const slotVec = (s: Slot) => { const m = NOTES[s.note].mode; return [m[0], m[1], m[2] * m[4], m[3]]; };
+  /* The six loudest voices go to the shader. If everything has faded, the last figure stays in the sand. */
+  function amplitudes(): { modes: number[]; amps: number[] } {
+    const t = now();
+    st.voices = st.voices.filter((v) => t < v.stopAt && levelOf(v, t) > 1e-3);
+    const perNote = new Map<number, number>();
+    for (const v of st.voices) { const l = levelOf(v, t); perNote.set(v.note, Math.sqrt((perNote.get(v.note) ?? 0) ** 2 + l * l)); }
+    const floor = 0.03;
+    for (const n of st.group) perNote.set(n, Math.max(perNote.get(n) ?? 0, floor * (0.35 + 0.65 * NOTES[n].response)));
+    const top = [...perNote.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const modes: number[] = [], amps: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const e = top[i];
+      modes.push(...(e ? modeVec(e[0]) : [1, 2, -2, 1]));
+      amps.push(e ? e[1] : 0);
+    }
+    return { modes, amps };
+  }
 
   function draw() {
     if (S.lost || !fieldTex) return;
@@ -272,10 +355,10 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
     gl!.uniform1f(u("uMouseOn"), mouse.on);
     gl!.uniform1f(u("uClickAge"), mouse.clickAge);
     gl!.uniform2f(u("uClickPos"), mouse.cx, mouse.cy);
-    gl!.uniform4fv(u("uP0"), slotVec(st.slots[0]));
-    gl!.uniform4fv(u("uP1"), slotVec(st.slots[1]));
-    gl!.uniform4fv(u("uP2"), slotVec(st.slots[2]));
-    gl!.uniform4fv(u("uP3"), [st.slots[0].w, st.slots[1].w, st.slots[2].w, Math.max(0, Math.min(1.2, st.agit))]);
+    const { modes, amps } = amplitudes();
+    gl!.uniform4fv(u("uModes"), modes);
+    gl!.uniform1fv(u("uAmp"), amps);
+    gl!.uniform1f(u("uAgit"), Math.max(0, Math.min(1.2, st.agit)));
     gl!.uniform4fv(u("uClear"), S.clear);
     gl!.uniform1f(u("uAspect"), S.W / Math.max(1, S.H));
     gl!.uniform1f(u("uZoom"), S.zoom);
@@ -321,7 +404,6 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
   }
   // Without motion, a strike still needs a few frames to show the new figure; settle it immediately instead.
   function settleStill() {
-    st.slots.forEach((s) => { s.w = s.target; s.v = 0; });
     st.agit = 0; st.agitV = 0;
     draw();
     if (!readyFired) { readyFired = true; options.onReady?.(); }
@@ -343,13 +425,16 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
 
   return {
     strike: (i, o) => { strike(i, o); if (!S.motion) settleStill(); },
+    noteOn: (i, o) => { noteOn(i, { ...o, key: `ui:${i}` }); if (!S.motion) settleStill(); },
+    noteOff: (i) => { noteOff(i); if (!S.motion) settleStill(); },
     runScale,
+    toggleSong,
     setMotion(motion) { S.motion = motion; if (motion) wake(); else settleStill(); },
     resize,
     destroy() {
       S.destroyed = true;
       if (S.raf) cancelAnimationFrame(S.raf);
-      if (run) clearTimeout(run);
+      stopSequence();
       io.disconnect(); ro.disconnect(); headlineRo.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       hero.removeEventListener("pointermove", onMove);
@@ -358,6 +443,8 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", releaseAll);
       canvas.removeEventListener("webglcontextlost", onLost);
       void audio?.close().catch(() => undefined);
     },

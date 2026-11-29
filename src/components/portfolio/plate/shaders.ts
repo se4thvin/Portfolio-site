@@ -130,6 +130,10 @@ void main(){
 }
 ` + `
 vec2 UV; // plate coords 0..1 (long axis first)
+// Up to six plate modes ring at once. uModes[i] = (n, m, ±m, n); uAmp[i] = how hard mode i is ringing now.
+uniform vec4 uModes[6];
+uniform float uAmp[6];
+uniform float uAgit;
 float modeF(vec4 m, vec2 x, out vec2 g){
   float s = sign(m.z + 1e-4); vec2 a = vec2(m.x, m.y)*PI, b = vec2(abs(m.z), m.w)*PI;
   float c1x = cos(a.x*x.x), c1y = cos(a.y*x.y), c2x = cos(b.x*x.x), c2y = cos(b.y*x.y);
@@ -142,7 +146,7 @@ vec4 scene(vec2 p, vec2 cell){
   vec2 half_ = vec2(A, Z);
   vec2 cs = cellScale();
   float t = uTime;
-  float agit = uP3.w;
+  float agit = uAgit;
 
   // ---- warp the lookup point: fingertip push, strike ring, airborne jitter ----
   vec2 q = p;
@@ -161,20 +165,25 @@ vec4 scene(vec2 p, vec2 cell){
   vec2 pc = tall ? vec2(0.0, -Z*0.44) : vec2(A - H*1.12, 0.0);
   vec2 x = (q - pc)/H*0.5 + 0.5;
   float outside = length(max(abs(p - pc) - H, 0.0));
-  float breathe = 0.09*sin(t*0.21);
 
-  vec2 g0, g1, g2;
-  float f0 = modeF(uP0, x, g0), f1 = modeF(uP1, x, g1), f2 = modeF(uP2, x, g2);
-  float f = uP3.x*f0 + uP3.y*f1 + uP3.z*f2;
-  vec2 g = uP3.x*g0 + uP3.y*g1 + uP3.z*g2;
-  float dx = cos(PI*x.x*2.0 + 0.6), dy = cos(PI*x.y*3.0);
-  f += breathe*dx*dy;
-  g += breathe*vec2(-2.0*PI*sin(PI*x.x*2.0 + 0.6)*dy, -3.0*PI*dx*sin(PI*x.y*3.0));
-  vec2 gp = g*0.5/H;
-  float dCells = abs(f)/max(length(gp/cs), 1e-4);
-
+  // Sand settles where the plate's time-averaged motion is smallest. Tones at different pitches ring
+  // out of phase, so their mean square displacement adds: A^2 = sum a_i^2 * phi_i^2. One note leaves its
+  // nodal lines; a chord leaves only the places that are quiet for every note at once.
+  // Each mode is measured as a distance to its own nodal line in cells, so lines stay crisp at any size.
+  float num = 0.0, den = 1e-6, sumA = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float ai = uAmp[i];
+    if (ai < 1e-3) continue;
+    vec2 gi; float fi = modeF(uModes[i], x, gi);
+    vec2 gp = gi*0.5/H;
+    float di = abs(fi)/max(length(gp/cs), 1e-4);
+    float w2 = ai*ai;
+    num += w2*min(di*di, 400.0); den += w2; sumA += ai;
+  }
+  float dCells = sqrt(num/den);
+  float voices = sumA*sumA/den;                               // effective number of notes ringing
   float a = clamp(air, 0.0, 1.0);
-  float w = 1.5 + 1.6*a;                                      // airborne sand spreads a little...
+  float w = 1.5 + 1.6*a + 1.4*clamp(voices - 1.0, 0.0, 2.0);  // chords gather into wider dots; airborne sand spreads a little...
   float sand = exp(-dCells*dCells/w);
   float grain = hash12(cell);
   float keep = smoothstep(0.0, 0.25, (1.25 - a) - hash12(cell + 41.0)); // ...and most of it is in the air

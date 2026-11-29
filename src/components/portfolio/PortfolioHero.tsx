@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { TactileLink } from "./TactileLink";
 import { useMediaQuery } from "./useMediaQuery";
 import { createNameIntro } from "./plate/nameIntro";
-import { createPlate, NOTES, type PlateHandle } from "./plate/plateEngine";
+import { createPlate, describe, NOTES, type PlateHandle } from "./plate/plateEngine";
 import styles from "./PortfolioHero.module.css";
 
 type IntroState = "pending" | "running" | "done";
@@ -39,6 +39,8 @@ export function PortfolioHero({
   const [plateState, setPlateState] = useState<"off" | "live" | "failed">("off");
   const [intro, setIntro] = useState<IntroState>("pending");
   const [note, setNote] = useState(-1);
+  const [chord, setChord] = useState<number[]>([]);
+  const [song, setSong] = useState(false);
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)", false);
   const smallDevice = useMediaQuery("(max-width: 767px), (pointer: coarse)", true);
   const motion = !reducedMotion;
@@ -56,6 +58,8 @@ export function PortfolioHero({
       plate = createPlate({
         hero, stage, canvas, headline, smallDevice, motion: motionRef.current,
         onNote: setNote,
+        onChord: setChord,
+        onSong: setSong,
         onReady: () => setPlateState("live"),
         onError: () => { setPlateState("failed"); plateRef.current = null; },
       });
@@ -110,7 +114,6 @@ export function PortfolioHero({
     if (reducedMotion && intro !== "done") setIntro("done");
   }, [reducedMotion, intro]);
 
-  const play = (index: number) => plateRef.current?.strike(index);
   const live = plateState === "live";
 
   return (
@@ -174,10 +177,13 @@ export function PortfolioHero({
           </svg>
           <span>{name} / Portfolio</span>
         </div>
+        <p className={styles.chord} aria-live="polite" data-testid="plate-chord" hidden={!live}>
+          {chord.length ? describe(chord) : ""}
+        </p>
         <div
           className={styles.keys}
           role="group"
-          aria-label="Play the plate: keys 1 to 8 play a do to do scale"
+          aria-label="Play the plate: keys 1 to 8 play a do to do scale; hold several to play a chord"
           data-plate-keys
           data-testid="plate-keys"
           data-note={note}
@@ -189,15 +195,30 @@ export function PortfolioHero({
               type="button"
               className={styles.key}
               aria-label={`Play ${n.solfege} (${n.name})`}
-              aria-pressed={note === index}
+              aria-pressed={chord.includes(index)}
               title={`${n.solfege} · ${n.name}`}
-              onClick={() => play(index)}
+              // Held buttons sustain, so several fingers (or clicks with a key held) make a chord.
+              onPointerDown={(event) => { if (event.button === 0) plateRef.current?.noteOn(index); }}
+              onPointerUp={() => plateRef.current?.noteOff(index)}
+              onPointerLeave={() => plateRef.current?.noteOff(index)}
+              onPointerCancel={() => plateRef.current?.noteOff(index)}
+              onClick={(event) => { if (event.detail === 0) plateRef.current?.strike(index); }}
             >
               {index + 1}
             </button>
           ))}
           <button type="button" className={styles.scale} aria-label="Play the scale up" onClick={() => plateRef.current?.runScale(1)}>▲</button>
           <button type="button" className={styles.scale} aria-label="Play the scale down" onClick={() => plateRef.current?.runScale(-1)}>▼</button>
+          <button
+            type="button"
+            className={styles.song}
+            aria-label={song ? "Stop the song" : "Play a short song on the plate"}
+            aria-pressed={song}
+            data-testid="plate-song"
+            onClick={() => plateRef.current?.toggleSong()}
+          >
+            {song ? "■ stop" : "♪ song"}
+          </button>
         </div>
       </footer>
     </section>

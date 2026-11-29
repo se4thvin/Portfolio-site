@@ -273,7 +273,8 @@
 }
 
 .key,
-.scale {
+.scale,
+.song {
   display: grid;
   min-width: 22px;
   height: 22px;
@@ -295,8 +296,35 @@
   font-size: 8px;
 }
 
+.song {
+  margin-left: 4px;
+  padding: 0 8px;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+}
+
+.song[aria-pressed="true"] {
+  color: var(--paper);
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+/* What is sounding: the note, the interval, or the chord. */
+.chord {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.01em;
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .key:hover,
-.scale:hover {
+.scale:hover,
+.song:hover {
   color: var(--ink);
   border-color: var(--ink);
 }
@@ -488,7 +516,8 @@
   .nav a,
   .explore,
   .key,
-  .scale {
+  .scale,
+  .song {
     min-width: 44px;
     min-height: 44px;
   }

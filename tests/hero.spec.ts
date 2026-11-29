@@ -108,7 +108,7 @@ test("nothing plays on load, and keys 1 to 8 play the scale on the plate", async
   await expect(page.locator("audio")).toHaveCount(0);
   expect((await probed(page)).audio).toBe(0);
   const keys = page.getByTestId("plate-keys");
-  await expect(keys.getByRole("button")).toHaveCount(10);
+  await expect(keys.getByRole("button")).toHaveCount(11);
   await expect(page.getByText(/Plate · keys/)).toHaveCount(0);
 
   await page.waitForTimeout(1500);
@@ -136,6 +136,43 @@ test("nothing plays on load, and keys 1 to 8 play the scale on the plate", async
   // A click on the plate strikes the next note; links keep working normally.
   await page.mouse.click(1100, 300);
   await expect(keys.getByRole("button", { name: "Play Re (D4)" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("held keys make chords, the readout names them, and the song plays through", async ({ page }) => {
+  await page.goto("/");
+  await finishIntro(page);
+  await expectLivePlate(page);
+  const keys = page.getByTestId("plate-keys");
+  const readout = page.getByTestId("plate-chord");
+  await page.keyboard.press("3");
+  await expect(readout).toHaveText("Mi · E4");
+  await page.waitForTimeout(400);
+  await page.keyboard.down("1");
+  await page.keyboard.down("5");
+  await expect(readout).toHaveText("C G · perfect fifth");
+  await page.keyboard.down("3");
+  await expect(readout).toHaveText("C E G · C major");
+  for (const name of ["Play Do (C4)", "Play Mi (E4)", "Play Sol (G4)"]) {
+    await expect(keys.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+  }
+  const chordShot = await plateShot(page);
+  await page.keyboard.up("1"); await page.keyboard.up("3"); await page.keyboard.up("5");
+  await page.waitForTimeout(400);
+  await page.keyboard.press("3");
+  await page.waitForTimeout(1500);
+  const single = await plateShot(page);
+  expect((await comparePixels(page, chordShot, single)).changedPixels, "a chord makes a different figure").toBeGreaterThan(500);
+  // 9 is no longer a key
+  await page.keyboard.press("9");
+  await expect(readout).toHaveText("Mi · E4");
+
+  const song = page.getByTestId("plate-song");
+  await song.click();
+  await expect(song).toHaveAttribute("aria-pressed", "true");
+  await expect(readout).toHaveText(/C E G · C major/);
+  await expect(readout).toHaveText(/A minor/, { timeout: 5000 });
+  await song.click();
+  await expect(song).toHaveAttribute("aria-pressed", "false");
 });
 
 test("the plate keys and drawing pause while the hero is off screen", async ({ page }) => {
