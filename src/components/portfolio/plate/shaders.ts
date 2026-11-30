@@ -161,7 +161,7 @@ vec4 scene(vec2 p, vec2 cell){
   q += vec2(snoise(nq), snoise(nq + 19.3))*0.035*air;
 
   // one square plate, centred right (lower half on phones); the figure continues softly beyond its edges
-  float H = tall ? A*0.92 : Z*0.94;
+  float H = tall ? A*0.72 : Z*0.94;
   vec2 pc = tall ? vec2(0.0, -Z*0.44) : vec2(A - H*1.12, 0.0);
   vec2 x = (q - pc)/H*0.5 + 0.5;
   float outside = length(max(abs(p - pc) - H, 0.0));

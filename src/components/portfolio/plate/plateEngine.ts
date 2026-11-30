@@ -148,7 +148,7 @@ export function createPlate(options: PlateOptions): PlateHandle | null {
     const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
     S.dpr = dpr; S.W = rect.width; S.H = rect.height;
     S.zoom = Math.max(1, 1.25 / (rect.width / rect.height));
-    const fontCss = small ? 10 : 12;
+    const fontCss = small ? 8 : 12;
     S.cw = Math.max(4, Math.round(fontCss * 0.6 * dpr));
     S.ch = Math.max(8, Math.round(fontCss * 1.22 * dpr));
     S.cols = Math.ceil((rect.width * dpr) / S.cw); S.rows = Math.ceil((rect.height * dpr) / S.ch);
