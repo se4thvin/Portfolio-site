@@ -173,7 +173,10 @@ export function createNameIntro({ hero, headline, canvas, onFinish }: {
         y = a * a * P0[1] + 2 * a * p * cy + p * p * ty[i];
       }
       pos[i * 2] = x; pos[i * 2 + 1] = y;
-      const hard = p > 0.35 ? Math.min(1, Math.max(0, (front - tx[i]) / (2 * SOFT) + 0.5)) : 0;
+      // Fade each dot smoothly as it lands inside the solid region, so none pops on or off over the type.
+      const behind = Math.min(1, Math.max(0, (front - tx[i]) / (2 * SOFT) + 0.5));
+      const settle = Math.min(1, Math.max(0, (p - 0.2) / 0.6));
+      const hard = behind * settle * settle * (3 - 2 * settle);
       attr[i * 2] = (0.62 + 0.38 * p) * (1 - hard);
       attr[i * 2 + 1] = blue[i] * (1 - p) * 0.9;
     }
@@ -186,7 +189,8 @@ export function createNameIntro({ hero, headline, canvas, onFinish }: {
     gl!.bindBuffer(gl!.ARRAY_BUFFER, posBuf); gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, pos);
     gl!.bindBuffer(gl!.ARRAY_BUFFER, attrBuf); gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, attr);
     gl!.drawArrays(gl!.POINTS, 0, N);
-    if (front >= W - 1 || T >= maxT + TRAVEL + 1.5) { finish(); return; }
+    // End only once every dot has landed and faded; clearing the canvas earlier makes stragglers blink out.
+    if ((front >= W - 1 && T >= maxT + TRAVEL * 0.85) || T >= maxT + TRAVEL + 1.5) { finish(); return; }
     raf = requestAnimationFrame(frame);
   }
 
