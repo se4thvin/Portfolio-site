@@ -1,0 +1,43 @@
+.carousel { position: relative; min-width: 0; aspect-ratio: 1.55; overflow: hidden; border: 1px solid #dbe0d7; background: #e7ebe3; }
+.track {
+  display: flex; width: 100%; height: 100%;
+  overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
+  scrollbar-width: none;
+}
+.track::-webkit-scrollbar { display: none; }
+.track:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; }
+.slide { position: relative; flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.slide img { object-fit: cover; }
+
+.arrow {
+  position: absolute; top: 50%; display: grid; place-items: center;
+  width: 40px; height: 40px; margin-top: -20px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, .82); color: #1d2420;
+  cursor: pointer; opacity: 0; transition: opacity .2s ease, background .2s ease;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.arrow svg { width: 18px; height: 18px; }
+.arrow:hover { background: #fff; }
+.prev { left: 14px; }
+.next { right: 14px; }
+.carousel:hover .arrow, .arrow:focus-visible { opacity: 1; }
+
+.dots { position: absolute; bottom: 12px; left: 50%; display: flex; gap: 2px; transform: translateX(-50%); }
+.dot { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.dot::after {
+  position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%; background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); content: "";
+  transition: background .2s ease, transform .2s ease;
+}
+.dot[aria-current="true"]::after { background: #fff; transform: scale(1.15); }
+
+@media (hover: none) { .arrow { display: none; } }
+@media (prefers-reduced-motion: reduce) { .arrow, .dot::after { transition: none; } }
+
+.logoSlide { display: grid; place-items: center; width: 100%; height: 100%; background: #0b0b0b; color: #fff; }
+.logoMark { font-size: clamp(72px, 11vw, 168px); font-weight: 640; letter-spacing: -.04em; line-height: 1; }
+.logoMark > span { margin-left: .04em; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .logoMark > span { animation: none; } }

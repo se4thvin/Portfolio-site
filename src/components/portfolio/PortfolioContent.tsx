@@ -3,6 +3,8 @@ import Image from "next/image";
 import { DATA } from "@/data/resume";
 import { AboutPhotos } from "./AboutPhotos";
 import { GitHubActivity } from "./GitHubActivity";
+import { MediaCarousel } from "./MediaCarousel";
+import carousel from "./MediaCarousel.module.css";
 import { TactileLink } from "./TactileLink";
 import styles from "./PortfolioContent.module.css";
 
@@ -65,7 +67,13 @@ export function PortfolioContent() {
             <div className={styles.roleNote}><span>Founding Engineer</span><span>{series.start} — {series.end}</span></div>
             <a href={series.href} target="_blank" rel="noopener noreferrer" className={styles.textLink}>Visit Series <OutwardArrow /></a>
           </div>
-          <ProjectMedia name="Series" src="/series-team.jpg" alt="The Series team taking a group selfie in an elevator" position="center 45%" />
+          <MediaCarousel
+            name="Series"
+            slides={[
+              { key: "logo", label: "Series logo", content: <div className={carousel.logoSlide} role="img" aria-label="Series logo"><span className={carousel.logoMark} aria-hidden="true">S<span>_</span></span></div> },
+              { key: "team", label: "The Series team", content: <Image src="/series-team.jpg" alt="The Series team taking a group selfie in an elevator" fill sizes="(max-width: 1100px) 100vw, 50vw" style={{ objectPosition: "center 45%" }} /> },
+            ]}
+          />
         </article>
 
         <article className={`${styles.feature} ${styles.featureReverse}`}>

@@ -137,7 +137,7 @@
   .largeHeading { margin: 38px 0 44px; font-size: 9vw; }
   .feature, .featureReverse { grid-template-columns: 1fr; gap: 25px; margin-bottom: 55px; }
   .feature .featureCopy, .featureReverse .featureCopy { grid-column: 1; grid-row: 2; }
-  .feature .projectMedia, .featureReverse .projectMedia { grid-column: 1; grid-row: 1; }
+  .feature .projectMedia, .featureReverse .projectMedia, .feature [data-carousel] { grid-column: 1; grid-row: 1; }
   .featureCopy { padding: 0; }
   .featureCopy h3 { margin: 16px 0; font-size: 37px; }
   .featureCopy > p:not(.eyebrow) { max-width: 470px; }
