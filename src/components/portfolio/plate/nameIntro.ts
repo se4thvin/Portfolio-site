@@ -34,6 +34,7 @@ void main(){
 const TRAVEL = 0.95; // seconds for one dot to peel off the stream onto its pixel
 const BUCKET = 12; // px columns used to track the hardening front
 const SOFT = 22; // px half-width of the hardening edge
+const HARDEN_AT = 0.5; // fraction of a dot's flight after which its column may turn solid
 
 const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -153,11 +154,11 @@ export function createNameIntro({ hero, headline, canvas, onFinish }: {
     for (let i = 0; i < N; i++) {
       const b = Math.min(buckets.length - 1, Math.max(0, (tx[i] / BUCKET) | 0));
       buckets[b]++;
-      if (T >= delay[i] + TRAVEL * 0.82) landed[b]++;
+      if (T >= delay[i] + TRAVEL * HARDEN_AT) landed[b]++;
     }
     let target = W;
-    for (let b = 0; b < buckets.length; b++) if (buckets[b] && landed[b] < buckets[b] * 0.92) { target = b * BUCKET; break; }
-    front = Math.max(front, front + (target - front) * 0.35);
+    for (let b = 0; b < buckets.length; b++) if (buckets[b] && landed[b] < buckets[b] * 0.8) { target = b * BUCKET; break; }
+    front = Math.max(front, front + (target - front) * 0.55);
     setFront(front);
     for (let i = 0; i < N; i++) {
       const tl = delay[i];
@@ -172,7 +173,7 @@ export function createNameIntro({ hero, headline, canvas, onFinish }: {
         y = a * a * P0[1] + 2 * a * p * cy + p * p * ty[i];
       }
       pos[i * 2] = x; pos[i * 2 + 1] = y;
-      const hard = p > 0.6 ? Math.min(1, Math.max(0, (front - tx[i]) / (2 * SOFT) + 0.5)) : 0;
+      const hard = p > 0.35 ? Math.min(1, Math.max(0, (front - tx[i]) / (2 * SOFT) + 0.5)) : 0;
       attr[i * 2] = (0.62 + 0.38 * p) * (1 - hard);
       attr[i * 2 + 1] = blue[i] * (1 - p) * 0.9;
     }
