@@ -61,10 +61,10 @@ export function PortfolioContent() {
         <article className={styles.feature}>
           <div className={styles.featureCopy}>
             <p className={styles.eyebrow}>01 / SERIES</p>
-            <h3>Building Agentic<br /> Systems at Series.</h3>
+            <h3>{series.title}</h3>
             <p>{series.description}</p>
             <div className={styles.tags}><span>Agentic systems</span><span>Platform engineering</span></div>
-            <div className={styles.roleNote}><span>Founding Engineer</span><span>{series.start} — {series.end}</span></div>
+            <div className={styles.roleNote}><span>{series.start} — {series.end}</span></div>
             <a href={series.href} target="_blank" rel="noopener noreferrer" className={styles.textLink}>Visit Series <OutwardArrow /></a>
           </div>
           <MediaCarousel
@@ -79,10 +79,10 @@ export function PortfolioContent() {
         <article className={`${styles.feature} ${styles.featureReverse}`}>
           <div className={styles.featureCopy}>
             <p className={styles.eyebrow}>02 / APPLE</p>
-            <h3>Working at Apple&apos;s<br /> Core OS team.</h3>
+            <h3>{apple.title}</h3>
             <p>On Apple&apos;s Core OS team, I developed system daemons and shared frameworks used across iOS, macOS, watchOS, and tvOS. The work included improving performance, supporting on-device inference, and testing changes across platforms.</p>
             <div className={styles.tags}><span>Core OS</span><span>Systems engineering</span></div>
-            <div className={styles.roleNote}><span>{apple.title}</span><span>{apple.start} — {apple.end}</span></div>
+            <div className={styles.roleNote}><span>{apple.start} — {apple.end}</span></div>
             <a href="#work" className={styles.textLink}>Read about the role <OutwardArrow /></a>
           </div>
           <ProjectMedia name="Core OS" src="/core-os-graphic.png" alt="Diagram of a software stack: a kernel layer, a row of system daemons with child processes, shared framework layers, and four platform screens, with one highlighted path running from the kernel up to every platform" />

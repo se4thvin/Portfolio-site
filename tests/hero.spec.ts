@@ -309,7 +309,7 @@ test("the full portfolio exposes experience, projects and working contact links"
   await expect(page.locator("#about")).toContainText("Computer Science and Computer Engineering");
   await expect(page.locator("#about")).toContainText("how AI and ML can be used to make the world a better place");
   await expect(page.locator("#about")).toContainText("Previously, I worked on Apple's Core OS team, developing system daemons and shared frameworks across Apple platforms.");
-  await expect(page.getByRole("heading", { name: "Building Agentic Systems at Series." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Founding Engineer", exact: true })).toBeVisible();
   await expect(page.locator("#projects article").first()).toContainText("agent handoffs");
   await expect(page.locator("#home")).toContainText("end-to-end ownership of systems and build products from 0 to 1");
   await expect(page.locator("main")).not.toContainText(/\bA2A\b|\bFinance\b/);
