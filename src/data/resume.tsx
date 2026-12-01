@@ -83,7 +83,7 @@ export const DATA = {
       id: "coursebite-principal",
       company: "CourseBite.ai",
       badges: [],
-      href: "https://coursebite.ai",
+      href: "", // not linked, at Seth's request
       location: "Dallas, TX",
       title: "Principal Member of Technical Staff",
       logoUrl: "/courseBite.svg",
@@ -109,7 +109,7 @@ export const DATA = {
       id: "coursebite-frontend",
       company: "CourseBite.ai",
       badges: [],
-      href: "https://coursebite.ai",
+      href: "", // not linked, at Seth's request
       location: "Dallas, TX",
       title: "Lead Frontend Engineer",
       logoUrl: "/courseBite.svg",

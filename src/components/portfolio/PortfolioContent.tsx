@@ -129,7 +129,7 @@ export function PortfolioContent() {
               <div className={styles.timelineMark}><span>{String(index + 1).padStart(2, "0")}</span></div>
               <div className={styles.timelineBody}>
                 <div className={styles.timelineTop}>
-                  <a href={role.href} target="_blank" rel="noopener noreferrer"><h3>{role.company}</h3><OutwardArrow /></a>
+                  {role.href ? <a href={role.href} target="_blank" rel="noopener noreferrer"><h3>{role.company}</h3><OutwardArrow /></a> : <h3>{role.company}</h3>}
                   <span>{role.start} — {role.end}</span>
                 </div>
                 <p className={styles.jobTitle}>{role.title}</p>
