@@ -42,6 +42,7 @@ const toolkit = [
 ];
 
 export function PortfolioContent() {
+  const mercor = DATA.work.find((role) => role.id === "mercor-ml-gpu")!;
   const series = DATA.work.find((role) => role.id === "series-founding")!;
   const apple = DATA.work.find((role) => role.id === "apple-core-os")!;
   const predictor = DATA.projects[0];
@@ -60,7 +61,19 @@ export function PortfolioContent() {
 
         <article className={styles.feature}>
           <div className={styles.featureCopy}>
-            <p className={styles.eyebrow}>01 / SERIES</p>
+            <p className={styles.eyebrow}>01 / MERCOR</p>
+            <h3>{mercor.title}</h3>
+            <p>At Mercor, I develop and optimize CUDA kernels for neural-network workloads, including softmax, reductions, and convolution pipelines. I validate numerical correctness and benchmark each kernel against reference implementations.</p>
+            <div className={styles.tags}><span>CUDA</span><span>GPU performance</span></div>
+            <div className={styles.roleNote}><span>{mercor.start} — {mercor.end}</span></div>
+            <a href={mercor.href} target="_blank" rel="noopener noreferrer" className={styles.textLink}>Visit Mercor <OutwardArrow /></a>
+          </div>
+          <ProjectMedia name="Mercor" src="/mercor-gpu-graphic.png" alt="Diagram of a GPU softmax kernel: a tensor split across eight thread blocks, a reduction tree combining their results, and the resulting probability bars, with one highlighted path from the tensor to the tallest bar" />
+        </article>
+
+        <article className={`${styles.feature} ${styles.featureReverse}`}>
+          <div className={styles.featureCopy}>
+            <p className={styles.eyebrow}>02 / SERIES</p>
             <h3>{series.title}</h3>
             <p>{series.description}</p>
             <div className={styles.tags}><span>Agentic systems</span><span>Platform engineering</span></div>
@@ -76,9 +89,9 @@ export function PortfolioContent() {
           />
         </article>
 
-        <article className={`${styles.feature} ${styles.featureReverse}`}>
+        <article className={styles.feature}>
           <div className={styles.featureCopy}>
-            <p className={styles.eyebrow}>02 / APPLE</p>
+            <p className={styles.eyebrow}>03 / APPLE</p>
             <h3>{apple.title}</h3>
             <p>On Apple&apos;s Core OS team, I developed system daemons and shared frameworks used across iOS, macOS, watchOS, and tvOS. The work included improving performance, supporting on-device inference, and testing changes across platforms.</p>
             <div className={styles.tags}><span>Core OS</span><span>Systems engineering</span></div>
@@ -92,7 +105,7 @@ export function PortfolioContent() {
           <article className={styles.project}>
             <ProjectMedia name="S&P 500" src={predictor.image} alt="Streamlit app for the S&P 500 predictor showing model settings, a dataset preview and validation metrics" position="top" />
             <div className={styles.projectCopy}>
-              <p className={styles.eyebrow}>03 / PERSONAL PROJECT</p>
+              <p className={styles.eyebrow}>04 / PERSONAL PROJECT</p>
               <h3>Exploring S&amp;P 500 predictions.</h3>
               <p>I built a Python pipeline that uses historical market data to explore S&amp;P 500 price movements. It engineers price-based features and evaluates a Random Forest classifier with time-series cross-validation. A Streamlit app presents the results.</p>
               <div className={styles.projectBottom}><span>Python · Scikit-learn · Streamlit</span><a href={predictor.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${predictor.title}`}><OutwardArrow /></a></div>
@@ -101,7 +114,7 @@ export function PortfolioContent() {
           <article className={styles.project}>
             <ProjectMedia name="Solfège" src={solfege.image} alt="Live camera feed with hand landmarks recognizing the solfège signs Do and Re" />
             <div className={styles.projectCopy}>
-              <p className={styles.eyebrow}>04 / PERSONAL PROJECT</p>
+              <p className={styles.eyebrow}>05 / PERSONAL PROJECT</p>
               <h3>Recognizing solfège hand gestures.</h3>
               <p>This project recognizes solfège hand signs from a live camera feed. MediaPipe extracts hand landmarks, which are normalized and passed to a neural network to identify the corresponding syllable.</p>
               <div className={styles.projectBottom}><span>Python · MediaPipe · TensorFlow</span><a href={solfege.href} target="_blank" rel="noopener noreferrer" aria-label={`View ${solfege.title} source`}><OutwardArrow /></a></div>

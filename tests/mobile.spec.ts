@@ -55,7 +55,7 @@ test("200 percent text does not force a narrow phone to zoom out", async ({ page
     await page.setViewportSize({ width, height: 844 });
     await expectNoOverflow(page, width);
   }
-  await expect(page.locator("#projects article").first().locator("p").filter({ hasText: "As a Founding Engineer" })).toHaveCSS("font-size", "30px");
+  await expect(page.locator("#projects article").first().locator("p").filter({ hasText: "At Mercor, I develop" })).toHaveCSS("font-size", "30px");
 });
 
 test("touch navigation and the plate keys have usable targets and artwork preserves pinch zoom", async ({ page }) => {
@@ -268,7 +268,7 @@ test("mobile content and native links work without JavaScript", async ({ browser
   try {
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:3100/");
-    await expect(page.locator("[data-project-media]")).toHaveCount(4);
+    await expect(page.locator("[data-project-media]")).toHaveCount(5);
     await expect(page.locator("[data-photo]")).toHaveCount(5);
     await expect(page.getByTestId("plate-keys")).toBeHidden();
     await page.getByRole("link", { name: "View my work" }).tap();

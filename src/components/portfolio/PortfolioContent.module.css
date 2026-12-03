@@ -40,7 +40,7 @@
 .feature { display: grid; grid-template-columns: 1fr 1.85fr; gap: 6vw; align-items: center; margin-bottom: 85px; }
 .featureReverse { grid-template-columns: 1.85fr 1fr; }
 .featureReverse .featureCopy { grid-column: 2; grid-row: 1; }
-.featureReverse .projectMedia { grid-column: 1; grid-row: 1; }
+.featureReverse .projectMedia, .featureReverse [data-carousel] { grid-column: 1; grid-row: 1; }
 .featureCopy { min-width: 0; padding: 12px 0; }
 .eyebrow { font-size: var(--micro-copy); font-weight: 400; letter-spacing: .07em; color: var(--muted); }
 .featureCopy h3 { margin: 23px 0; font-size: clamp(32px, 3.8vw, 63px); font-weight: 430; line-height: 1.06; letter-spacing: -.06em; }

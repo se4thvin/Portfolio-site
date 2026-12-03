@@ -5,7 +5,7 @@ test("work comes first, the demo controls are gone, and About has no portrait an
   await page.goto("/");
   expect(await page.locator("#resume-content > section").evaluateAll((sections) => sections.map((section) => section.id)))
     .toEqual(["projects", "work", "about", "education", "contact"]);
-  await expect(page.locator("[data-project-media]")).toHaveCount(4);
+  await expect(page.locator("[data-project-media]")).toHaveCount(5);
   await expect(page.locator("[data-study], #projects canvas, #projects input[type=range], #projects [role=radiogroup]")).toHaveCount(0);
   await expect(page.locator("main").getByRole("button", { name: /pause|reset|rotate|enable sculpture/i })).toHaveCount(0);
   await expect(page.getByText(/Drag to rotate|Interactive 3D artwork|Motion on|Motion off|My expertise includes agentic/)).toHaveCount(0);
@@ -16,7 +16,7 @@ test("work comes first, the demo controls are gone, and About has no portrait an
   await expect(photos.locator("img")).toHaveCount(5);
   await expect(photos.locator("[data-placeholder=true]")).toHaveCount(0);
   expect(await page.locator("#about > div").first().innerText()).not.toMatch(/\bSN\b|Dallas|TX/);
-  await expect(page.locator("#projects article")).toHaveCount(4);
+  await expect(page.locator("#projects article")).toHaveCount(5);
   await expect(page.getByRole("link", { name: "Visit Series" })).toHaveAttribute("href", "https://series.so");
 });
 
@@ -106,7 +106,7 @@ test("reduced motion keeps cards still but lets them be brought to the front", a
 test("supporting type and the collage fit compact widths and enlarged text", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   await page.goto("/");
-  const featureBody = page.locator("#projects article").first().locator("p").filter({ hasText: "As a Founding Engineer" });
+  const featureBody = page.locator("#projects article").first().locator("p").filter({ hasText: "At Mercor, I develop" });
   await expect(featureBody).toHaveCSS("font-size", "15px");
   await expect(page.locator("#skills h3").first()).toHaveCSS("font-size", "14px");
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
@@ -162,7 +162,7 @@ test("work placeholders, photos, and links remain available without JavaScript",
   try {
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:3100/");
-    await expect(page.locator("[data-project-media]")).toHaveCount(4);
+    await expect(page.locator("[data-project-media]")).toHaveCount(5);
     await expect(page.getByTestId("about-photos").locator("[data-photo]")).toHaveCount(5);
     const portrait = page.locator("[data-photo=portrait]");
     await expect(portrait).toBeDisabled();
